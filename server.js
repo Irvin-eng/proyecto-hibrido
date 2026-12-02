@@ -186,11 +186,15 @@ app.post('/api/checkout', async (req, res) => {
     }
 });
 
-// 👇 RUTA COMODÍN PARA SERVIR EL FRONTEND 👇
-// Esto hace que al entrar a la URL raíz (/) se cargue automáticamente tu login o index
-app.get('*', (req, res) => {
-    // Asumiendo que tu archivo de inicio es login.html o index.html dentro de public
-    res.sendFile(path.join(__dirname, 'public', 'login.html')); // Cambia 'login.html' por 'index.html' si prefieres
+// 👇 MIDDLEWARE PARA SERVIR EL FRONTEND (Reemplaza al app.get('*')) 👇
+app.use((req, res, next) => {
+    // Si la petición no es a la API, le enviamos el login.html
+    if (!req.path.startsWith('/api')) {
+        res.sendFile(path.join(__dirname, 'public', 'login.html'));
+    } else {
+        // Si es una ruta de API que no existe, respondemos con un error 404
+        res.status(404).json({ error: 'Ruta de API no encontrada' });
+    }
 });
 
 // Iniciar servidor (¡CORREGIDO PARA RAILWAY!)
