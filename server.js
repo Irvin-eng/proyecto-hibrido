@@ -3,7 +3,7 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const paypal = require('@paypal/checkout-server-sdk'); // SDK de PayPal
-const path = require('path'); // Añadido para manejar rutas
+const path = require('path'); // Para manejar rutas
 require('dotenv').config();
 const db = require('./db');
 
@@ -13,6 +13,7 @@ const PORT = process.env.PORT || 3000;
 // Middlewares
 app.use(cors());
 app.use(express.json());
+// Servir archivos estáticos (CSS, JS, imágenes) desde la carpeta 'public'
 app.use(express.static(path.join(__dirname, 'public'))); 
 
 // Configurar PayPal (Sandbox)
@@ -153,7 +154,7 @@ app.post('/api/paypal/capture-order', async (req, res) => {
 });
 // 👆 FIN DE RUTAS DE PAYPAL 👆
 
-// Ruta de Pago Simulado (la que ya tenías)
+// Ruta de Pago Simulado
 app.post('/api/checkout', async (req, res) => {
     try {
         const { producto, precio, tarjeta } = req.body;
@@ -186,18 +187,18 @@ app.post('/api/checkout', async (req, res) => {
     }
 });
 
-// 👇 MIDDLEWARE PARA SERVIR EL FRONTEND (Reemplaza al app.get('*')) 👇
+// 👇 MIDDLEWARE CORREGIDO PARA SERVIR EL LOGIN 👇
 app.use((req, res, next) => {
-    // Si la petición no es a la API, le enviamos el login.html
-    if (!req.path.startsWith('/api')) {
+    // Si la ruta no empieza con /api y no tiene un punto (.) que indique que es un archivo (css, js, img)
+    // entonces le enviamos el login.html
+    if (!req.path.startsWith('/api') && !req.path.includes('.')) {
         res.sendFile(path.join(__dirname, 'public', 'login.html'));
     } else {
-        // Si es una ruta de API que no existe, respondemos con un error 404
-        res.status(404).json({ error: 'Ruta de API no encontrada' });
+        next(); // Si es un archivo o una API, que siga su curso
     }
 });
 
-// Iniciar servidor (¡CORREGIDO PARA RAILWAY!)
+// Iniciar servidor
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`Servidor corriendo en el puerto ${PORT}`);
 });
