@@ -20,6 +20,7 @@
         #map-empresa { 
             height: 300px; width: 100%; border-radius: 12px; 
             margin-top: 15px; border: 1px solid #30363d; 
+            /* El filtro de inversión hace que el mapa se vea oscuro y combine con tu diseño */
             filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); 
         }
         .link { color: #58a6ff; text-align: left; margin-top: 25px; display: block; }
@@ -41,17 +42,17 @@
     </nav>
 
     <div class="container">
-        <h2>Acerca de Nosotros</h2>
+        <h2>Acerca de NexusApp</h2>
         
         <div class="info-box">
-            <h3>Nuestra Empresa / Institución</h3>
-            <p>Este proyecto es desarrollado en la Universidad Tecnológica de Ciudad Juárez (UTCJ). Somos una institución dedicada a la formación de profesionales competitivos en el área de tecnologías de la información y negocios.</p>
+            <h3>Nuestra Empresa</h3>
+            <p>NexusApp es tu tienda de electrónica de confianza en Ciudad Juárez. Nos dedicamos a ofrecer los mejores dispositivos tecnológicos, desde smartphones y laptops hasta accesorios de alta gama. Nuestro objetivo es acercar la tecnología del futuro a tus manos, garantizando calidad, innovación y el mejor servicio.</p>
             
             <h3 style="margin-top: 20px;">Datos de Contacto</h3>
-            <p><strong>🏫 Universidad:</strong> Universidad Tecnológica de Ciudad Juárez (UTCJ).</p>
-            <p><strong>📍 Dirección:</strong> Av. Universidad Tecnológica #3051, Col. Lote Bravo, Ciudad Juárez, Chihuahua, México.</p>
-            <p><strong>📞 Teléfono:</strong> +52 656 649 3400</p>
-            <p><strong>✉️ Correo:</strong> contacto@utcj.edu.mx</p>
+            <p><strong>🏢 Empresa:</strong> NexusApp Electronics</p>
+            <p><strong>📍 Dirección:</strong> Bosque de Aranjuez, 85316, Ciudad Juárez, Chihuahua, México.</p>
+            <p><strong>📞 Teléfono:</strong> +52 656 123 4567</p>
+            <p><strong>✉️ Correo:</strong> ventas@nexusapp.com</p>
         </div>
 
         <h3 style="margin-top: 25px; color: white; font-weight: 400;">Nuestra Ubicación</h3>
@@ -61,17 +62,18 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        const latEmpresa = 31.6883;
-        const lonEmpresa = -106.3861;
+        // Coordenadas aproximadas de Bosque de Aranjuez, Cd. Juárez
+        const latEmpresa = 31.6855; 
+        const lonEmpresa = -106.4135;
 
-        const map = L.map('map-empresa').setView([latEmpresa, lonEmpresa], 16);
+        const map = L.map('map-empresa').setView([latEmpresa, lonEmpresa], 15);
         
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
 
         L.marker([latEmpresa, lonEmpresa]).addTo(map)
-            .bindPopup('<b>Universidad Tecnológica de Ciudad Juárez</b><br>Av. Universidad Tecnológica #3051')
+            .bindPopup('<b>NexusApp Electronics</b><br>Bosque de Aranjuez, 85316')
             .openPopup();
     </script>
 </body>
