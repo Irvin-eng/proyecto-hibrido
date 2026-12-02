@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inicio - NexusApp</title>
+    <link rel="stylesheet" href="/style.css">
+    <style>
+        .weather-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-bottom: 30px; border-bottom: 1px solid #30363d; padding-bottom: 20px;
+        }
+        .weather-main { display: flex; align-items: center; gap: 20px; }
+        .weather-main img { width: 80px; }
+        .weather-temp { font-size: 80px; font-weight: 300; line-height: 1; }
+        .weather-details h3 { font-size: 28px; margin-bottom: 5px; }
+        .weather-details p { color: #8b949e; font-size: 16px; }
+        
+        .forecast-grid { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 20px; }
+        .forecast-card {
+            background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+            padding: 15px; min-width: 120px; text-align: center; transition: transform 0.2s;
+        }
+        .forecast-card:hover { background: #21262d; transform: translateY(-5px); }
+        .forecast-card .day { color: #8b949e; font-size: 14px; margin-bottom: 10px; }
+        .forecast-card img { width: 50px; }
+        .forecast-card .temp { font-size: 20px; font-weight: bold; margin-top: 5px; }
+        .forecast-card .desc { font-size: 12px; color: #8b949e; margin-top: 5px; text-transform: capitalize;}
+    </style>
+</head>
+<body>
+    <!-- Menú NexusApp -->
+    <nav class="navbar">
+        <a href="/home.html" class="navbar-logo">
+            <div class="logo-icon">NA</div>
+            Nexus<span>App</span>
+        </a>
+        <div class="navbar-container">
+            <a href="/home.html" class="nav-link active">Inicio</a>
+            <a href="/search.html" class="nav-link">Búsqueda</a>
+            <a href="/products.html" class="nav-link">Productos</a>
+            <a href="/about.html" class="nav-link">Acerca de</a>
+        </div>
+        <a href="#" onclick="localStorage.clear(); window.location.href='/login.html';" class="navbar-logout">Cerrar Sesión</a>
+    </nav>
+
+    <div class="container">
+        <h2 id="bienvenida" style="text-align: left; margin-bottom: 20px; font-weight: 400;">Hola, <span style="font-weight: bold;">Cargando...</span></h2>
+        
+        <div id="weather-container">
+            <p>📍 Solicitando permiso de ubicación...</p>
+        </div>
+    </div>
+
+    <script>
+        const nombre = localStorage.getItem('nombre');
+        if (!nombre) { window.location.href = '/login.html'; } 
+        else { document.getElementById('bienvenida').innerHTML = `Hola, <span style="font-weight: bold;">${nombre}</span>`; }
+
+        const API_KEY = 'f974ba96caabd72658833a472ae2a3b7';
+        const weatherContainer = document.getElementById('weather-container');
+
+        function solicitarUbicacion() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => { obtenerClimaYPronostico(position.coords.latitude, position.coords.longitude, true); },
+                    (error) => { obtenerClimaPorIP(); },
+                    { timeout: 10000 }
+                );
+            } else { obtenerClimaPorIP(); }
+        }
+
+        async function obtenerClimaYPronostico(lat, lon, esGPS) {
+            try {
+                const currentRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=es`);
+                const currentData = await currentRes.json();
+
+                const forecastRes = await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=es`);
+                const forecastData = await forecastRes.json();
+
+                let nombreCiudad = currentData.name;
+                if (esGPS) {
+                    try {
+                        const nomRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10`);
+                        const nomData = await nomRes.json();
+                        nombreCiudad = nomData.address.city || nomData.address.town || nomData.address.municipality || currentData.name;
+                    } catch (e) {}
+                }
+
+                const temp = Math.round(currentData.main.temp);
+                const desc = currentData.weather[0].description;
+                const iconCode = currentData.weather[0].icon;
+                const iconUrl = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+
+                const dailyForecast = {};
+                forecastData.list.forEach(item => {
+                    const date = item.dt_txt.split(' ')[0];
+                    if (!dailyForecast[date]) dailyForecast[date] = item;
+                });
+
+                const daysHTML = Object.keys(dailyForecast).slice(0, 5).map(date => {
+                    const item = dailyForecast[date];
+                    const dayName = new Date(date + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
+                    const dayTemp = Math.round(item.main.temp);
+                    const dayIcon = `https://openweathermap.org/img/wn/${item.weather[0].icon}.png`;
+                    
+                    return `
+                        <div class="forecast-card">
+                            <div class="day">${dayName}</div>
+                            <img src="${dayIcon}" alt="clima">
+                            <div class="temp">${dayTemp}°</div>
+                            <div class="desc">${item.weather[0].description}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                weatherContainer.innerHTML = `
+                    <div class="weather-header">
+                        <div class="weather-main">
+                            <img src="${iconUrl}" alt="${desc}">
+                            <div class="weather-temp">${temp}°</div>
+                        </div>
+                        <div class="weather-details">
+                            <h3>${nombreCiudad}</h3>
+                            <p>${desc} | Sensación ${Math.round(currentData.main.feels_like)}°</p>
+                        </div>
+                    </div>
+                    <h4 style="margin-bottom: 15px; color: #8b949e; font-weight: 500;">Pronóstico de los próximos días</h4>
+                    <div class="forecast-grid">${daysHTML}</div>
+                `;
+            } catch (error) {
+                weatherContainer.innerHTML = `<p>Error al obtener el clima.</p>`;
+            }
+        }
+
+        async function obtenerClimaPorIP() {
+            try {
+                const ipResponse = await fetch('https://ipapi.co/json/');
+                const ipData = await ipResponse.json();
+                await obtenerClimaYPronostico(ipData.latitude, ipData.longitude, false);
+            } catch (error) {
+                weatherContainer.innerHTML = `<p>Error al obtener ubicación por IP.</p>`;
+            }
+        }
+        solicitarUbicacion();
+    </script>
+</body>
+</html>

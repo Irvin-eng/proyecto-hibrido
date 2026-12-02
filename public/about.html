@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acerca de - NexusApp</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .container { max-width: 650px; }
+        h2 { text-align: left; color: white; font-weight: 400; }
+        .info-box {
+            background: #161b22; padding: 25px; border-radius: 12px; 
+            margin-top: 20px; text-align: left; border: 1px solid #30363d;
+        }
+        .info-box h3 { margin-bottom: 10px; color: #58a6ff; }
+        .info-box p { margin-bottom: 10px; color: #c9d1d9; font-size: 15px; }
+        .info-box strong { color: #8b949e; }
+        
+        #map-empresa { 
+            height: 300px; width: 100%; border-radius: 12px; 
+            margin-top: 15px; border: 1px solid #30363d; 
+            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); 
+        }
+        .link { color: #58a6ff; text-align: left; margin-top: 25px; display: block; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/home.html" class="navbar-logo">
+            <div class="logo-icon">NA</div>
+            Nexus<span>App</span>
+        </a>
+        <div class="navbar-container">
+            <a href="/home.html" class="nav-link">Inicio</a>
+            <a href="/search.html" class="nav-link">Búsqueda</a>
+            <a href="/products.html" class="nav-link">Productos</a>
+            <a href="/about.html" class="nav-link active">Acerca de</a>
+        </div>
+        <a href="#" onclick="localStorage.clear(); window.location.href='/login.html';" class="navbar-logout">Cerrar Sesión</a>
+    </nav>
+
+    <div class="container">
+        <h2>Acerca de Nosotros</h2>
+        
+        <div class="info-box">
+            <h3>Nuestra Empresa / Institución</h3>
+            <p>Este proyecto es desarrollado en la Universidad Tecnológica de Ciudad Juárez (UTCJ). Somos una institución dedicada a la formación de profesionales competitivos en el área de tecnologías de la información y negocios.</p>
+            
+            <h3 style="margin-top: 20px;">Datos de Contacto</h3>
+            <p><strong>🏫 Universidad:</strong> Universidad Tecnológica de Ciudad Juárez (UTCJ).</p>
+            <p><strong>📍 Dirección:</strong> Av. Universidad Tecnológica #3051, Col. Lote Bravo, Ciudad Juárez, Chihuahua, México.</p>
+            <p><strong>📞 Teléfono:</strong> +52 656 649 3400</p>
+            <p><strong>✉️ Correo:</strong> contacto@utcj.edu.mx</p>
+        </div>
+
+        <h3 style="margin-top: 25px; color: white; font-weight: 400;">Nuestra Ubicación</h3>
+        <div id="map-empresa"></div>
+        <a href="/home.html" class="link">Volver al Inicio</a>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const latEmpresa = 31.6883;
+        const lonEmpresa = -106.3861;
+
+        const map = L.map('map-empresa').setView([latEmpresa, lonEmpresa], 16);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        L.marker([latEmpresa, lonEmpresa]).addTo(map)
+            .bindPopup('<b>Universidad Tecnológica de Ciudad Juárez</b><br>Av. Universidad Tecnológica #3051')
+            .openPopup();
+    </script>
+</body>
+</html>

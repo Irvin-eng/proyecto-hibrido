@@ -1,0 +1,127 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background: #0d1117;
+    color: #c9d1d9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding-top: 80px; 
+}
+
+/* Contenedor General */
+.container {
+    width: 95%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Formularios (Login y Registro) */
+.form-container {
+    background: #161b22;
+    border: 1px solid #30363d;
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    width: 100%;
+    max-width: 450px;
+    margin: 20px auto;
+}
+
+h2 { text-align: center; color: #ffffff; margin-bottom: 25px; font-weight: 700; }
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; margin-bottom: 8px; color: #8b949e; font-weight: 600; font-size: 14px; }
+.form-group input {
+    width: 100%; padding: 14px; border: 2px solid #30363d; border-radius: 8px;
+    font-size: 16px; background: #0d1117; color: white; transition: all 0.3s ease;
+}
+.form-group input:focus { outline: none; border-color: #58a6ff; box-shadow: 0 0 0 4px rgba(88, 166, 255, 0.1); }
+button {
+    width: 100%; padding: 14px; background: #238636; color: white; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+button:hover { background: #2ea043; }
+.link { display: block; text-align: center; margin-top: 20px; color: #58a6ff; text-decoration: none; font-weight: 500; }
+.link:hover { color: #79c0ff; text-decoration: underline; }
+.error {
+    color: #f85149; text-align: center; margin-bottom: 15px; font-size: 14px;
+    background: rgba(248, 81, 73, 0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(248, 81, 73, 0.2);
+}
+
+/* =========================================
+   MENÚ DE NAVEGACIÓN UNIFICADO (OSCURO)
+   ========================================= */
+.navbar {
+    background: rgba(13, 17, 23, 0.95);
+    backdrop-filter: blur(10px);
+    padding: 15px 30px;
+    width: 100%;
+    position: fixed;
+    top: 0; left: 0;
+    z-index: 1000;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    border-bottom: 1px solid #30363d;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* =========================================
+   LOGO DE NEXUSAPP (NUEVO)
+   ========================================= */
+.navbar-logo {
+    color: white;
+    font-size: 22px;
+    font-weight: 800;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: 0.5px;
+}
+
+.navbar-logo .logo-icon {
+    background: linear-gradient(135deg, #1f6feb 0%, #58a6ff 100%);
+    color: white;
+    width: 35px;
+    height: 35px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 900;
+    box-shadow: 0 0 10px rgba(88, 166, 255, 0.5);
+}
+
+.navbar-logo span {
+    color: #58a6ff;
+}
+
+.navbar-container {
+    display: flex;
+    gap: 10px;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.navbar a.nav-link {
+    color: #8b949e; text-decoration: none; font-weight: 500;
+    padding: 8px 16px; border-radius: 8px; transition: all 0.3s ease;
+}
+.navbar a.nav-link:hover { color: #ffffff; background: rgba(255,255,255,0.1); }
+.navbar a.nav-link.active { color: #ffffff; background: #1f6feb; }
+
+.navbar-logout {
+    color: #f85149; text-decoration: none; font-weight: 600; font-size: 14px;
+    padding: 8px 16px; border: 1px solid rgba(248, 81, 73, 0.4); border-radius: 8px; transition: all 0.2s;
+}
+.navbar-logout:hover { background: rgba(248, 81, 73, 0.1); border-color: #f85149; }

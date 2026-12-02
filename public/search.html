@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Búsqueda - NexusApp</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        h2 { text-align: left; margin-bottom: 10px; font-weight: 400; }
+        p.subtitle { color: #8b949e; margin-bottom: 20px; }
+        
+        .controls { display: flex; gap: 15px; margin-bottom: 20px; align-items: center;}
+        .btn-gps {
+            background: #238636; color: white; border: 1px solid rgba(255,255,255,0.1); 
+            padding: 12px 20px; border-radius: 8px; cursor: pointer; 
+            font-weight: 600; font-size: 16px; transition: background 0.2s;
+        }
+        .btn-gps:hover { background: #2ea043; }
+        #status { color: #58a6ff; font-weight: 500; font-size: 14px; }
+
+        #map { 
+            height: 450px; width: 100%; border-radius: 12px; 
+            border: 1px solid #30363d; 
+            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); 
+            margin-bottom: 20px;
+        }
+
+        .places-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        .place-card {
+            background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+            padding: 15px; transition: border-color 0.2s; cursor: pointer;
+        }
+        .place-card:hover { border-color: #58a6ff; }
+        .place-card h4 { color: #c9d1d9; margin-bottom: 5px; font-size: 16px; }
+        .place-card p { color: #8b949e; font-size: 13px; text-transform: capitalize; }
+        .place-card .icon { font-size: 20px; margin-bottom: 10px; display: block; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/home.html" class="navbar-logo">
+            <div class="logo-icon">NA</div>
+            Nexus<span>App</span>
+        </a>
+        <div class="navbar-container">
+            <a href="/home.html" class="nav-link">Inicio</a>
+            <a href="/search.html" class="nav-link active">Búsqueda</a>
+            <a href="/products.html" class="nav-link">Productos</a>
+            <a href="/about.html" class="nav-link">Acerca de</a>
+        </div>
+        <a href="#" onclick="localStorage.clear(); window.location.href='/login.html';" class="navbar-logout">Cerrar Sesión</a>
+    </nav>
+
+    <div class="container">
+        <h2>Búsqueda de Lugares Cercanos</h2>
+        <p class="subtitle">Encuentra restaurantes, cafés y bancos cerca de ti usando la API de OpenStreetMap Places.</p>
+        
+        <div class="controls">
+            <button class="btn-gps" onclick="solicitarGPS()">📍 Buscar lugares cerca de mí</button>
+            <div id="status"></div>
+        </div>
+        
+        <div id="map"></div>
+        
+        <h3 style="color: white; margin-bottom: 15px; font-weight: 400;">Lugares encontrados:</h3>
+        <div id="placesList" class="places-list"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([23.6345, -102.5528], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        const userIcon = L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div style='background-color:#1f6feb; width:20px; height:20px; border-radius:50%; border:3px solid white; box-shadow: 0 0 10px #1f6feb;'></div>`,
+            iconSize: [20, 20], iconAnchor: [10, 10]
+        });
+
+        async function solicitarGPS() {
+            const status = document.getElementById('status');
+            status.innerHTML = "Solicitando permiso...";
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        await cargarMapaYBuscar(position.coords.latitude, position.coords.longitude, "GPS Real");
+                    },
+                    async (error) => {
+                        status.innerHTML = "GPS denegado. Usando IP...";
+                        try {
+                            const ipResponse = await fetch('https://ipapi.co/json/');
+                            const ipData = await ipResponse.json();
+                            await cargarMapaYBuscar(ipData.latitude, ipData.longitude, "IP Aproximada");
+                        } catch (e) {
+                            status.innerHTML = "Error de conexión.";
+                        }
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                status.innerHTML = "Navegador sin GPS.";
+            }
+        }
+
+        async function cargarMapaYBuscar(lat, lon, tipoUbicacion) {
+            const status = document.getElementById('status');
+            const placesList = document.getElementById('placesList');
+            
+            map.setView([lat, lon], 15);
+            placesList.innerHTML = ""; 
+
+            L.marker([lat, lon], {icon: userIcon}).addTo(map)
+                .bindPopup(`<b>Estás aquí</b><br><small>${tipoUbicacion}</small>`)
+                .openPopup();
+
+            status.innerHTML = "Buscando lugares...";
+
+            const radius = 1500; 
+            const query = `
+                [out:json];
+                (
+                  node["amenity"="restaurant"](around:${radius},${lat},${lon});
+                  node["amenity"="cafe"](around:${radius},${lat},${lon});
+                  node["amenity"="bank"](around:${radius},${lat},${lon});
+                  node["amenity"="pharmacy"](around:${radius},${lat},${lon});
+                );
+                out;
+            `;
+            
+            try {
+                const overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
+                const placesResponse = await fetch(overpassUrl);
+                const placesData = await placesResponse.json();
+
+                if (placesData.elements.length === 0) {
+                    status.innerHTML = "No hay lugares cercanos.";
+                    placesList.innerHTML = "<p style='color:#8b949e;'>No se encontraron lugares en un radio de 1.5 km.</p>";
+                    return;
+                }
+
+                placesData.elements.forEach(place => {
+                    if (place.lat && place.lon) {
+                        let nombre = place.tags.name || 'Lugar sin nombre';
+                        let tipo = place.tags.amenity;
+                        
+                        let icono = "📍";
+                        let tipoTexto = tipo;
+                        if(tipo === 'restaurant') { icono = "🍽️"; tipoTexto = "Restaurante"; }
+                        if(tipo === 'cafe') { icono = "☕"; tipoTexto = "Cafetería"; }
+                        if(tipo === 'bank') { icono = "🏦"; tipoTexto = "Banco"; }
+                        if(tipo === 'pharmacy') { icono = "💊"; tipoTexto = "Farmacia"; }
+
+                        L.marker([place.lat, place.lon]).addTo(map)
+                            .bindPopup(`<b>${nombre}</b><br>${tipoTexto}`);
+
+                        const card = document.createElement('div');
+                        card.className = 'place-card';
+                        card.innerHTML = `
+                            <span class="icon">${icono}</span>
+                            <h4>${nombre}</h4>
+                            <p>${tipoTexto}</p>
+                        `;
+                        card.onclick = () => {
+                            map.setView([place.lat, place.lon], 18);
+                            L.popup().setLatLng([place.lat, place.lon]).setContent(`<b>${nombre}</b>`).openOn(map);
+                        };
+                        placesList.appendChild(card);
+                    }
+                });
+
+                status.innerHTML = `✅ ${placesData.elements.length} lugares encontrados.`;
+            } catch (error) {
+                status.innerHTML = "Error al buscar lugares.";
+            }
+        }
+    </script>
+</body>
+</html>
