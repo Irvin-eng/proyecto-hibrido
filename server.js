@@ -13,7 +13,8 @@ const PORT = process.env.PORT || 3000;
 // Middlewares
 app.use(cors());
 app.use(express.json());
-// Servir archivos estáticos (CSS, JS, imágenes) desde la carpeta 'public'
+
+// 1. Servir archivos estáticos (CSS, JS, imágenes) desde la carpeta 'public'
 app.use(express.static(path.join(__dirname, 'public'))); 
 
 // Configurar PayPal (Sandbox)
@@ -187,14 +188,13 @@ app.post('/api/checkout', async (req, res) => {
     }
 });
 
-// 👇 MIDDLEWARE CORREGIDO PARA SERVIR EL LOGIN 👇
+// 👇 MIDDLEWARE FINAL: Cualquier otra ruta que no sea API ni archivo, va al login 👇
 app.use((req, res, next) => {
-    // Si la ruta no empieza con /api y no tiene un punto (.) que indique que es un archivo (css, js, img)
-    // entonces le enviamos el login.html
+    // Si la ruta no empieza con /api y no tiene un punto (ej. .css, .js, .png)
     if (!req.path.startsWith('/api') && !req.path.includes('.')) {
         res.sendFile(path.join(__dirname, 'public', 'login.html'));
     } else {
-        next(); // Si es un archivo o una API, que siga su curso
+        next(); // Si es un archivo o una API, dejamos que siga
     }
 });
 
