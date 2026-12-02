@@ -3,6 +3,7 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const paypal = require('@paypal/checkout-server-sdk'); // SDK de PayPal
+const path = require('path'); // Añadido para manejar rutas
 require('dotenv').config();
 const db = require('./db');
 
@@ -12,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 // Middlewares
 app.use(cors());
 app.use(express.json());
-app.use(express.static('public')); 
+app.use(express.static(path.join(__dirname, 'public'))); 
 
 // Configurar PayPal (Sandbox)
 const Environment = paypal.core.SandboxEnvironment;
@@ -183,6 +184,13 @@ app.post('/api/checkout', async (req, res) => {
         console.error(error);
         res.status(500).json({ error: 'Error en el servidor de pagos' });
     }
+});
+
+// 👇 RUTA COMODÍN PARA SERVIR EL FRONTEND 👇
+// Esto hace que al entrar a la URL raíz (/) se cargue automáticamente tu login o index
+app.get('*', (req, res) => {
+    // Asumiendo que tu archivo de inicio es login.html o index.html dentro de public
+    res.sendFile(path.join(__dirname, 'public', 'login.html')); // Cambia 'login.html' por 'index.html' si prefieres
 });
 
 // Iniciar servidor (¡CORREGIDO PARA RAILWAY!)
