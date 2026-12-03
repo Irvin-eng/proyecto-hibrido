@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Productos - NexusApp</title>
     <link rel="stylesheet" href="/style.css">
-    <!-- SDK de PayPal (Client ID de Default Application) -->
+    <!-- SDK de PayPal -->
     <script src="https://www.paypal.com/sdk/js?client-id=AbYtlwWYOk2ZcvN_n4F&currency=MXN"></script>
     <style>
         .container { max-width: 900px; }
@@ -43,8 +43,6 @@
             text-align: center; max-width: 450px; color: white; width: 90%;
         }
         .modal-content h2 { color: #3fb950; text-align: center; margin-bottom: 20px;}
-        .checkout-step { display: none; }
-        .checkout-step.active { display: block; }
         
         .spinner {
             border: 4px solid rgba(255,255,255,0.1);
@@ -80,103 +78,61 @@
                 <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=300&q=80" alt="Zapatos">
                 <h3>Zapatos Deportivos</h3>
                 <p class="price">$1,200 MXN</p>
-                <button class="buy-btn" onclick="abrirPayPal('Zapatos Deportivos', 1200)">Comprar</button>
+                <button class="buy-btn" onclick="comprarDirecto('Zapatos Deportivos', 1200)">Comprar</button>
             </div>
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=300&q=80" alt="Reloj">
                 <h3>Reloj Inteligente</h3>
                 <p class="price">$2,500 MXN</p>
-                <button class="buy-btn" onclick="abrirPayPal('Reloj Inteligente', 2500)">Comprar</button>
+                <button class="buy-btn" onclick="comprarDirecto('Reloj Inteligente', 2500)">Comprar</button>
             </div>
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=300&q=80" alt="Audífonos">
                 <h3>Audífonos Bluetooth</h3>
                 <p class="price">$800 MXN</p>
-                <button class="buy-btn" onclick="abrirPayPal('Audífonos Bluetooth', 800)">Comprar</button>
+                <button class="buy-btn" onclick="comprarDirecto('Audífonos Bluetooth', 800)">Comprar</button>
             </div>
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=300&q=80" alt="Laptop Gamer">
                 <h3>Laptop Gamer</h3>
                 <p class="price">$18,500 MXN</p>
-                <button class="buy-btn" onclick="abrirPayPal('Laptop Gamer', 18500)">Comprar</button>
+                <button class="buy-btn" onclick="comprarDirecto('Laptop Gamer', 18500)">Comprar</button>
             </div>
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=300&q=80" alt="Smartphone">
                 <h3>Smartphone Pro</h3>
                 <p class="price">$12,000 MXN</p>
-                <button class="buy-btn" onclick="abrirPayPal('Smartphone Pro', 12000)">Comprar</button>
+                <button class="buy-btn" onclick="comprarDirecto('Smartphone Pro', 12000)">Comprar</button>
             </div>
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=300&q=80" alt="Teclado Mecánico">
                 <h3>Teclado Mecánico RGB</h3>
                 <p class="price">$1,500 MXN</p>
-                <button class="buy-btn" onclick="abrirPayPal('Teclado Mecánico RGB', 1500)">Comprar</button>
+                <button class="buy-btn" onclick="comprarDirecto('Teclado Mecánico RGB', 1500)">Comprar</button>
             </div>
         </div>
         <a href="/home.html" class="link">Volver al Inicio</a>
     </div>
 
-    <div id="pagoModal" class="modal">
-        <div class="modal-content">
-            <!-- PASO 2: BOTÓN DE PAYPAL (Ahora es el primer paso) -->
-            <div id="step2" class="checkout-step active">
-                <h2>Pago con PayPal</h2>
-                <p id="resumenProducto" style="margin-bottom: 20px; font-size: 18px; color: white;"></p>
-                <p style="margin-bottom: 20px;">Haz clic en el botón de abajo para pagar de forma segura.</p>
-                
-                <!-- Aquí se renderiza el botón de PayPal -->
-                <div id="paypal-button-container"></div>
-                
-                <button class="buy-btn" style="margin-top: 20px; background: transparent; border: 1px solid #30363d;" onclick="cerrarModal()">Cancelar</button>
-            </div>
-            
-            <!-- PASO 3: PROCESANDO -->
-            <div id="step3" class="checkout-step">
-                <h2 style="color: white;">Procesando pago...</h2>
-                <div class="spinner"></div>
-                <p>Conectando con PayPal...</p>
-            </div>
-            
-            <!-- PASO 4: ÉXITO -->
-            <div id="step4" class="checkout-step">
-                <h2>¡Pago Exitoso!</h2>
-                <p id="mensajePago" style="color: white; margin-top: 15px;"></p>
-                <button class="buy-btn" style="margin-top: 20px; background: #1f6feb;" onclick="cerrarModal()">Aceptar</button>
-            </div>
+    <!-- Este div es invisible, solo sirve para inicializar PayPal -->
+    <div id="paypal-button-container" style="display: none;"></div>
+
+    <!-- Modal de Procesando -->
+    <div id="pagoModal" class="modal" style="display: none;">
+        <div class="modal-content" style="text-align: center;">
+            <h2 style="color: white;">Conectando con PayPal...</h2>
+            <div class="spinner"></div>
+            <p style="color: #8b949e;">Por favor, espera un momento.</p>
         </div>
     </div>
 
     <script>
         let productoActual = '';
         let precioActual = 0;
+        let botonPayPalListo = false;
 
-        // Nueva función que se ejecuta directo al darle "Comprar"
-        function abrirPayPal(producto, precio) {
-            productoActual = producto;
-            precioActual = precio;
-            
-            document.getElementById('resumenProducto').innerHTML = `
-                Producto: <b>${producto}</b><br>
-                Total a pagar: <b>$${precio} MXN</b>
-            `;
-            
-            // Mostrar el modal directo en el paso 2
-            document.getElementById('pagoModal').style.display = 'flex';
-            cambiarPaso(2);
-            
-            // Renderizar PayPal
-            setTimeout(() => { renderPayPalButtons(); }, 100); 
-        }
-
-        function cambiarPaso(paso) {
-            document.querySelectorAll('.checkout-step').forEach(el => el.classList.remove('active'));
-            document.getElementById(`step${paso}`).classList.add('active');
-        }
-
-        function renderPayPalButtons() {
-            const container = document.getElementById('paypal-button-container');
-            container.innerHTML = ''; 
-
+        // 1. Al cargar la página, preparamos PayPal en secreto
+        window.onload = function() {
             paypal.Buttons({
                 createOrder: async () => {
                     const res = await fetch('/api/paypal/create-order', {
@@ -188,7 +144,6 @@
                     return data.id;
                 },
                 onApprove: async (data, actions) => {
-                    cambiarPaso(3);
                     const res = await fetch('/api/paypal/capture-order', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -197,27 +152,45 @@
                     const captureData = await res.json();
                     
                     if (captureData.success) {
-                        cambiarPaso(4);
-                        document.getElementById('mensajePago').innerHTML = `
-                            Producto: <b>${captureData.detalles.producto}</b><br>
-                            Total: <b>$${captureData.detalles.precio} MXN</b><br>
-                            <small style="color: #8b949e;">ID Transacción PayPal: ${captureData.transactionId}</small><br><br>
-                            <small style="color: #8b949e;">(Pago procesado con PayPal Sandbox)</small>
-                        `;
+                        document.getElementById('pagoModal').style.display = 'none';
+                        alert(`¡Pago Exitoso!\nProducto: ${captureData.detalles.producto}\nTotal: $${captureData.detalles.precio} MXN\nID Transacción: ${captureData.transactionId}`);
                     } else {
+                        document.getElementById('pagoModal').style.display = 'none';
                         alert('Error al capturar el pago de PayPal');
-                        cambiarPaso(2);
                     }
                 },
                 onError: (err) => {
                     console.error(err);
-                    alert('Error en PayPal. Revisa la consola.');
+                    document.getElementById('pagoModal').style.display = 'none';
+                    alert('Error en PayPal.');
                 }
-            }).render('#paypal-button-container');
-        }
+            }).render('#paypal-button-container').then(() => {
+                botonPayPalListo = true; // Marcamos que ya cargó
+            });
+        };
 
-        function cerrarModal() {
-            document.getElementById('pagoModal').style.display = 'none';
+        // 2. Al darle Comprar, abrimos el pago
+        function comprarDirecto(producto, precio) {
+            if (!botonPayPalListo) {
+                alert("PayPal aún se está cargando. Espera un segundo y vuelve a intentarlo.");
+                return;
+            }
+
+            productoActual = producto;
+            precioActual = precio;
+
+            // Mostramos el modal de carga
+            document.getElementById('pagoModal').style.display = 'flex';
+
+            // Hacemos clic en el botón invisible de PayPal programáticamente
+            const paypalButton = document.querySelector('#paypal-button-container div[role="button"]');
+            if (paypalButton) {
+                paypalButton.click();
+            } else {
+                // Si falla por alguna razón, quitamos el modal y avisamos
+                document.getElementById('pagoModal').style.display = 'none';
+                alert("Hubo un problema iniciando PayPal.");
+            }
         }
     </script>
 </body>
