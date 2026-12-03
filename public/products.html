@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Productos - NexusApp</title>
     <link rel="stylesheet" href="/style.css">
+    <!-- SDK de PayPal -->
     <script src="https://www.paypal.com/sdk/js?client-id=BAAoCUSAjmF0OB3JYoY&currency=MXN"></script>
     <style>
         .container { max-width: 900px; }
@@ -32,6 +33,8 @@
             transition: background 0.2s;
         }
         .buy-btn:hover { background: #2ea043; }
+        
+        /* Estilos del Modal de Pago */
         .modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 2000;
@@ -43,24 +46,16 @@
         .modal-content h2 { color: #3fb950; text-align: center; margin-bottom: 20px;}
         .checkout-step { display: none; }
         .checkout-step.active { display: block; }
-        .form-group { margin-bottom: 15px; text-align: left; }
-        .form-group label { display: block; font-size: 14px; color: #8b949e; margin-bottom: 5px; }
-        .form-group input {
-            width: 100%; padding: 10px; border: 1px solid #30363d; border-radius: 6px;
-            background: #0d1117; color: white; font-size: 14px;
-        }
-        .form-group input:focus { outline: none; border-color: #58a6ff; }
+        
+        /* Spinner de carga */
         .spinner {
             border: 4px solid rgba(255,255,255,0.1);
             width: 40px; height: 40px; border-radius: 50%;
             border-left-color: #58a6ff; animation: spin 1s ease infinite; margin: 20px auto;
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
         .link { color: #58a6ff; text-align: left; margin-top: 30px; display: block; }
-        .divider { display: flex; align-items: center; text-align: center; margin: 20px 0; color: #8b949e; }
-        .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #30363d; }
-        .divider:not(:empty)::before { margin-right: .25em; }
-        .divider:not(:empty)::after { margin-left: .25em; }
     </style>
 </head>
 <body>
@@ -80,7 +75,7 @@
 
     <div class="container">
         <h2>Catálogo de Productos</h2>
-        <p>Selecciona un producto para iniciar el proceso de pago.</p>
+        <p>Selecciona un producto para iniciar el proceso de pago con PayPal.</p>
         
         <div class="products-grid">
             <!-- Productos Originales -->
@@ -130,51 +125,28 @@
         <div class="modal-content">
             <!-- PASO 1: RESUMEN -->
             <div id="step1" class="checkout-step active">
-                <h2>Resumen de Compra</h2>
+                <h2 style="color: #58a6ff;">Resumen de Compra</h2>
                 <p id="resumenProducto" style="margin-bottom: 20px; font-size: 18px;"></p>
                 <button class="buy-btn" onclick="irAPaso2()">Proceder al Pago</button>
                 <button class="buy-btn" style="margin-top: 10px; background: transparent; border: 1px solid #30363d;" onclick="cerrarModal()">Cancelar</button>
             </div>
             
-            <!-- PASO 2: MÉTODOS DE PAGO -->
+            <!-- PASO 2: BOTÓN DE PAYPAL -->
             <div id="step2" class="checkout-step">
-                <h2>Método de Pago</h2>
+                <h2>Pago con PayPal</h2>
+                <p style="margin-bottom: 20px;">Serás redirigido a PayPal para completar tu compra de forma segura.</p>
                 
-                <!-- Opción 1: Tarjeta Simulada -->
-                <form id="formPago">
-                    <div class="form-group">
-                        <label>Número de Tarjeta (Simulada)</label>
-                        <input type="text" id="tarjeta" placeholder="1234 5678 9012 3456" maxlength="16" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Titular de la Tarjeta</label>
-                        <input type="text" id="titular" placeholder="Nombre como aparece en la tarjeta" required>
-                    </div>
-                    <div style="display: flex; gap: 10px;">
-                        <div class="form-group" style="flex: 1;">
-                            <label>Vencimiento (MM/AA)</label>
-                            <input type="text" id="vencimiento" placeholder="MM/AA" maxlength="5" required>
-                        </div>
-                        <div class="form-group" style="flex: 1;">
-                            <label>CVV</label>
-                            <input type="text" id="cvv" placeholder="123" maxlength="3" required>
-                        </div>
-                    </div>
-                    <button type="submit" class="buy-btn">Pagar con Tarjeta</button>
-                </form>
-
-                <div class="divider">O</div>
-
-                <!-- Opción 2: PayPal -->
+                <!-- Aquí se renderiza el botón de PayPal -->
                 <div id="paypal-button-container"></div>
-                <button class="buy-btn" style="margin-top: 10px; background: transparent; border: 1px solid #30363d;" onclick="cerrarModal()">Cancelar</button>
+                
+                <button class="buy-btn" style="margin-top: 20px; background: transparent; border: 1px solid #30363d;" onclick="cerrarModal()">Cancelar</button>
             </div>
             
             <!-- PASO 3: PROCESANDO -->
             <div id="step3" class="checkout-step">
                 <h2 style="color: white;">Procesando pago...</h2>
                 <div class="spinner"></div>
-                <p>Conectando con la pasarela de pago...</p>
+                <p>Conectando con PayPal...</p>
             </div>
             
             <!-- PASO 4: ÉXITO -->
@@ -204,7 +176,7 @@
 
         function irAPaso2() {
             cambiarPaso(2);
-            renderPayPalButtons(); // Renderizar los botones de PayPal al entrar al paso 2
+            renderPayPalButtons(); // Renderiza el botón al entrar al paso 2
         }
 
         function cambiarPaso(paso) {
@@ -212,40 +184,7 @@
             document.getElementById(`step${paso}`).classList.add('active');
         }
 
-        // Lógica para el pago con Tarjeta (Simulada)
-        document.getElementById('formPago').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const tarjeta = document.getElementById('tarjeta').value;
-            if (tarjeta.length < 16) { alert('La tarjeta debe tener 16 dígitos'); return; }
-
-            cambiarPaso(3);
-
-            try {
-                const response = await fetch('/api/checkout', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ producto: productoActual, precio: precioActual, tarjeta: tarjeta })
-                });
-                const data = await response.json();
-                if (response.ok) {
-                    cambiarPaso(4);
-                    document.getElementById('mensajePago').innerHTML = `
-                        Producto: <b>${data.detalles.producto}</b><br>
-                        Total: <b>$${data.detalles.precio} MXN</b><br>
-                        Tarjeta: **** **** **** ${data.detalles.tarjetaFinal}<br>
-                        <small style="color: #8b949e;">ID Transacción: ${data.transactionId}</small>
-                    `;
-                } else {
-                    alert('Error: ' + data.error);
-                    cambiarPaso(2);
-                }
-            } catch (error) {
-                alert('Error de conexión');
-                cambiarPaso(2);
-            }
-        });
-
-        // Lógica para PayPal
+        // Lógica única de PayPal
         function renderPayPalButtons() {
             const container = document.getElementById('paypal-button-container');
             container.innerHTML = ''; // Limpiar botones anteriores
@@ -288,14 +227,13 @@
                 },
                 onError: (err) => {
                     console.error(err);
-                    alert('Error en PayPal');
+                    alert('Error en PayPal. Revisa la consola.');
                 }
             }).render('#paypal-button-container');
         }
 
         function cerrarModal() {
             document.getElementById('pagoModal').style.display = 'none';
-            document.getElementById('formPago').reset();
         }
     </script>
 </body>
