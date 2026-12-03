@@ -1,271 +1,209 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inicio - NexusApp</title>
-    <link rel="stylesheet" href="/style.css">
-    <style>
-        /* Estilos específicos para el Dashboard del Clima */
-        .dashboard-header {
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 20px;
+const express = require('express');
+const cors = require('cors');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const paypal = require('@paypal/checkout-server-sdk');
+const path = require('path');
+require('dotenv').config();
+const db = require('./db');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middlewares
+app.use(cors());
+app.use(express.json());
+
+// 1. Servir archivos estáticos (CSS, JS, imágenes) desde la carpeta 'public'
+app.use(express.static(path.join(__dirname, 'public'))); 
+
+// Configurar PayPal (Sandbox)
+const Environment = paypal.core.SandboxEnvironment;
+const paypalClient = new paypal.core.PayPalHttpClient(
+    new Environment(process.env.PAYPAL_CLIENT_ID, process.env.PAYPAL_CLIENT_SECRET)
+);
+
+// Ruta de prueba
+app.get('/api/test', async (req, res) => {
+    try {
+        const [rows] = await db.query('SELECT 1 + 1 AS solution');
+        res.json({ 
+            message: 'Servidor y Base de Datos funcionando correctamente',
+            dbTest: rows[0].solution 
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error conectando a la base de datos' });
+    }
+});
+
+// Ruta de Registro
+app.post('/api/register', async (req, res) => {
+    try {
+        const { nombre, email, password } = req.body;
+
+        if (!nombre || !email || !password) {
+            return res.status(400).json({ error: 'Todos los campos son obligatorios' });
         }
-        .dashboard-title { font-size: 24px; font-weight: 600; color: white; margin: 0; }
-        .location-badge { color: #8b949e; font-size: 16px; display: flex; align-items: center; gap: 5px; }
+
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+
+        const [result] = await db.query(
+            'INSERT INTO usuarios (nombre, email, password) VALUES (?, ?, ?)',
+            [nombre, email, hashedPassword]
+        );
+
+        res.status(201).json({ 
+            message: 'Usuario registrado exitosamente',
+            userId: result.insertId 
+        });
+
+    } catch (error) {
+        console.error(error);
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({ error: 'El correo electrónico ya está registrado' });
+        }
+        res.status(500).json({ error: 'Error en el servidor' });
+    }
+});
+
+// Ruta de Login
+app.post('/api/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({ error: 'Todos los campos son obligatorios' });
+        }
+
+        const [users] = await db.query('SELECT * FROM usuarios WHERE email = ?', [email]);
         
-        .dashboard-grid {
-            display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 40px;
+        if (users.length === 0) {
+            return res.status(401).json({ error: 'Credenciales incorrectas' });
         }
 
-        /* Tarjeta Principal (Izquierda) */
-        .main-weather-card {
-            flex: 1; min-width: 300px;
-            background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);
-            border: 1px solid #30363d; border-radius: 16px; padding: 30px;
-            display: flex; flex-direction: column; justify-content: space-between;
-            position: relative; overflow: hidden;
-        }
-        .main-weather-top { display: flex; justify-content: space-between; align-items: flex-start; }
-        .main-weather-temp { font-size: 72px; font-weight: 300; color: white; line-height: 1; margin: 0; }
-        .main-weather-icon { width: 100px; height: 100px; }
-        .main-weather-desc { font-size: 20px; color: white; text-transform: capitalize; margin-top: 10px; }
-        .main-weather-feels { font-size: 14px; color: #8b949e; margin-top: 5px; }
-
-        /* Panel de Detalles (Derecha) */
-        .details-grid {
-            flex: 2; min-width: 300px;
-            display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;
-        }
-        .detail-card {
-            background: #161b22; border: 1px solid #30363d; border-radius: 12px;
-            padding: 20px; display: flex; flex-direction: column; justify-content: center;
-        }
-        .detail-label { color: #8b949e; font-size: 14px; margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
-        .detail-value { color: white; font-size: 20px; font-weight: 600; margin: 0; }
-
-        /* Pronóstico de Días */
-        .forecast-title { color: white; font-size: 18px; font-weight: 500; margin-bottom: 15px; }
-        .forecast-grid { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 20px; }
-        .forecast-card {
-            background: #161b22; border: 1px solid #30363d; border-radius: 12px;
-            padding: 15px; min-width: 120px; text-align: center; transition: transform 0.2s;
-        }
-        .forecast-card:hover { background: #21262d; transform: translateY(-5px); border-color: #58a6ff; }
-        .forecast-card .day { color: #8b949e; font-size: 14px; margin-bottom: 10px; }
-        .forecast-card img { width: 50px; }
-        .forecast-card .temp { font-size: 20px; font-weight: bold; margin-top: 5px; color: white; }
-        .forecast-card .desc { font-size: 12px; color: #8b949e; margin-top: 5px; text-transform: capitalize; }
-
-        /* Estilos para la nueva sección de "Nuestra Empresa" */
-        .about-section {
-            background: #161b22; border: 1px solid #30363d; border-radius: 16px;
-            padding: 40px; margin-top: 20px; text-align: center;
-        }
-        .about-section h2 { color: white; margin-bottom: 10px; font-weight: 600; }
-        .about-section p { color: #8b949e; max-width: 600px; margin: 0 auto 30px auto; font-size: 16px; line-height: 1.5; }
+        const user = users[0];
+        const validPassword = await bcrypt.compare(password, user.password);
         
-        .features-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;
-        }
-        .feature-item {
-            padding: 20px; border-radius: 12px; background: #0d1117; border: 1px solid #30363d;
-        }
-        .feature-icon { font-size: 30px; margin-bottom: 10px; }
-        .feature-item h3 { color: white; font-size: 16px; margin-bottom: 5px; }
-        .feature-item p { font-size: 14px; margin: 0; }
-    </style>
-</head>
-<body>
-    <!-- Menú NexusApp -->
-    <nav class="navbar">
-        <a href="/home.html" class="navbar-logo">
-            <div class="logo-icon">NA</div>
-            Nexus<span>App</span>
-        </a>
-        <div class="navbar-container">
-            <a href="/home.html" class="nav-link active">Inicio</a>
-            <a href="/search.html" class="nav-link">Búsqueda</a>
-            <a href="/products.html" class="nav-link">Productos</a>
-            <a href="/about.html" class="nav-link">Acerca de</a>
-        </div>
-        <a href="#" onclick="localStorage.clear(); window.location.href='/login.html';" class="navbar-logout">Cerrar Sesión</a>
-    </nav>
-
-    <div class="container">
-        <h2 id="bienvenida" style="text-align: left; margin-bottom: 30px; font-weight: 400; color: white;">Hola, <span style="font-weight: bold;">Cargando...</span></h2>
-        
-        <!-- Sección del Clima -->
-        <div id="weather-container">
-            <div style="text-align: center; padding: 40px;">
-                <div class="spinner" style="border: 4px solid rgba(255,255,255,0.1); width: 40px; height: 40px; border-radius: 50%; border-left-color: #58a6ff; animation: spin 1s ease infinite; margin: 0 auto 20px auto;"></div>
-                <p style="color: #8b949e;">📍 Solicitando permiso de ubicación...</p>
-            </div>
-        </div>
-
-        <!-- NUEVA SECCIÓN: Nuestra Empresa -->
-        <div class="about-section">
-            <h2>Nuestra Empresa</h2>
-            <p>En NexusApp somos tu tienda de electrónica de confianza. Desde 2024, acercamos la mejor tecnología a tu hogar con productos de alta calidad y el mejor servicio.</p>
-            
-            <div class="features-grid">
-                <div class="feature-item">
-                    <div class="feature-icon">🚚</div>
-                    <h3>Envío Rápido</h3>
-                    <p>Recibe tus productos en tiempo récord directamente en tu puerta.</p>
-                </div>
-                <div class="feature-item">
-                    <div class="feature-icon">💳</div>
-                    <h3>Pago Seguro</h3>
-                    <p>Transacciones protegidas con PayPal para tu total tranquilidad.</p>
-                </div>
-                <div class="feature-item">
-                    <div class="feature-icon">🛡️</div>
-                    <h3>Garantía</h3>
-                    <p>Todos nuestros dispositivos cuentan con garantía de fábrica.</p>
-                </div>
-                <div class="feature-item">
-                    <div class="feature-icon">💬</div>
-                    <h3>Soporte 24/7</h3>
-                    <p>Estamos aquí para ayudarte con cualquier duda o problema.</p>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <script>
-        // 1. Validar Sesión
-        const nombre = localStorage.getItem('nombre');
-        if (!nombre) { window.location.href = '/login.html'; } 
-        else { document.getElementById('bienvenida').innerHTML = `Hola, <span style="font-weight: bold; color: #58a6ff;">${nombre}</span>`; }
-
-        // 2. Variables de la API
-        const API_KEY = 'f974ba96caabd72658833a472ae2a3b7';
-        const weatherContainer = document.getElementById('weather-container');
-
-        // 3. Lógica de Ubicación
-        function solicitarUbicacion() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => { obtenerClimaYPronostico(position.coords.latitude, position.coords.longitude, true); },
-                    (error) => { obtenerClimaPorIP(); },
-                    { timeout: 10000 }
-                );
-            } else { obtenerClimaPorIP(); }
+        if (!validPassword) {
+            return res.status(401).json({ error: 'Credenciales incorrectas' });
         }
 
-        // 4. Obtener datos y renderizar el Dashboard
-        async function obtenerClimaYPronostico(lat, lon, esGPS) {
-            try {
-                const currentRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=es`);
-                const currentData = await currentRes.json();
+        const token = jwt.sign(
+            { id: user.id, email: user.email }, 
+            process.env.JWT_SECRET, 
+            { expiresIn: '2h' }
+        );
 
-                const forecastRes = await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=es`);
-                const forecastData = await forecastRes.json();
+        res.json({ 
+            message: 'Login exitoso',
+            token: token,
+            nombre: user.nombre
+        });
 
-                let nombreCiudad = currentData.name;
-                if (esGPS) {
-                    try {
-                        const nomRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10`);
-                        const nomData = await nomRes.json();
-                        nombreCiudad = nomData.address.city || nomData.address.town || nomData.address.municipality || currentData.name;
-                    } catch (e) {}
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error en el servidor' });
+    }
+});
+
+// 👇 RUTAS DE PAYPAL 👇
+app.post('/api/paypal/create-order', async (req, res) => {
+    const { precio, producto } = req.body;
+    
+    const request = new paypal.orders.OrdersCreateRequest();
+    request.prefer("return=representation");
+    request.requestBody({
+        intent: 'CAPTURE',
+        purchase_units: [{
+            amount: {
+                currency_code: 'MXN',
+                value: precio
+            },
+            description: `Compra de ${producto} en NexusApp`
+        }]
+    });
+
+    try {
+        const order = await paypalClient.execute(request);
+        res.json({ id: order.result.id });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Error al crear la orden de PayPal' });
+    }
+});
+
+app.post('/api/paypal/capture-order', async (req, res) => {
+    const { orderID, producto, precio } = req.body;
+    
+    const request = new paypal.orders.OrdersCaptureRequest(orderID);
+    request.requestBody({});
+
+    try {
+        const capture = await paypalClient.execute(request);
+        res.json({ 
+            success: true, 
+            message: 'Pago con PayPal exitoso',
+            transactionId: capture.result.id,
+            detalles: { producto, precio }
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Error al capturar el pago de PayPal' });
+    }
+});
+// 👆 FIN DE RUTAS DE PAYPAL 👆
+
+// Ruta de Pago Simulado
+app.post('/api/checkout', async (req, res) => {
+    try {
+        const { producto, precio, tarjeta } = req.body;
+
+        if (!producto || !precio) {
+            return res.status(400).json({ error: 'Faltan datos del producto' });
+        }
+
+        if (!tarjeta || tarjeta.length < 16) {
+            return res.status(400).json({ error: 'Número de tarjeta inválido' });
+        }
+
+        setTimeout(() => {
+            res.status(200).json({
+                success: true,
+                message: 'Pago procesado exitosamente',
+                transactionId: 'TXN-' + Math.floor(Math.random() * 1000000),
+                detalles: {
+                    producto,
+                    precio,
+                    tarjetaFinal: tarjeta.slice(-4),
+                    fecha: new Date().toISOString()
                 }
+            });
+        }, 2000);
 
-                const temp = Math.round(currentData.main.temp);
-                const feelsLike = Math.round(currentData.main.feels_like);
-                const desc = currentData.weather[0].description;
-                const iconCode = currentData.weather[0].icon;
-                const iconUrl = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
-                
-                const wind = currentData.wind.speed;
-                const humidity = currentData.main.humidity;
-                const visibility = (currentData.visibility / 1000).toFixed(1);
-                const pressure = currentData.main.pressure;
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error en el servidor de pagos' });
+    }
+});
 
-                const dailyForecast = {};
-                forecastData.list.forEach(item => {
-                    const date = item.dt_txt.split(' ')[0];
-                    if (!dailyForecast[date]) dailyForecast[date] = item;
-                });
+// 👇 RUTA RAÍZ: Redirige al home o login según corresponda 👇
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'home.html'));
+});
 
-                const daysHTML = Object.keys(dailyForecast).slice(0, 5).map(date => {
-                    const item = dailyForecast[date];
-                    const dayName = new Date(date + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
-                    const dayTemp = Math.round(item.main.temp);
-                    const dayIcon = `https://openweathermap.org/img/wn/${item.weather[0].icon}.png`;
-                    
-                    return `
-                        <div class="forecast-card">
-                            <div class="day">${dayName}</div>
-                            <img src="${dayIcon}" alt="clima">
-                            <div class="temp">${dayTemp}°</div>
-                            <div class="desc">${item.weather[0].description}</div>
-                        </div>
-                    `;
-                }).join('');
+// 👇 MIDDLEWARE FINAL: Cualquier otra ruta que no sea API ni archivo, va al login 👇
+app.use((req, res, next) => {
+    // Si la ruta no empieza con /api y no tiene un punto (ej. .css, .js, .png)
+    if (!req.path.startsWith('/api') && !req.path.includes('.')) {
+        res.sendFile(path.join(__dirname, 'public', 'login.html'));
+    } else {
+        next();
+    }
+});
 
-                weatherContainer.innerHTML = `
-                    <div class="dashboard-header">
-                        <h2 class="dashboard-title">Weather forecast</h2>
-                        <div class="location-badge">📍 ${nombreCiudad}</div>
-                    </div>
-
-                    <div class="dashboard-grid">
-                        <div class="main-weather-card">
-                            <div class="main-weather-top">
-                                <div>
-                                    <p style="color: #8b949e; font-size: 14px; margin-bottom: 5px;">Temperatura actual</p>
-                                    <h1 class="main-weather-temp">${temp}°</h1>
-                                </div>
-                                <img src="${iconUrl}" alt="${desc}" class="main-weather-icon">
-                            </div>
-                            <div>
-                                <p class="main-weather-desc">${desc}</p>
-                                <p class="main-weather-feels">Sensación térmica: ${feelsLike}°</p>
-                            </div>
-                        </div>
-
-                        <div class="details-grid">
-                            <div class="detail-card">
-                                <div class="detail-label">💨 Viento</div>
-                                <p class="detail-value">${wind} m/s</p>
-                            </div>
-                            <div class="detail-card">
-                                <div class="detail-label">💧 Humedad</div>
-                                <p class="detail-value">${humidity}%</p>
-                            </div>
-                            <div class="detail-card">
-                                <div class="detail-label">👁️ Visibilidad</div>
-                                <p class="detail-value">${visibility} km</p>
-                            </div>
-                            <div class="detail-card">
-                                <div class="detail-label">🌡️ Presión</div>
-                                <p class="detail-value">${pressure} hPa</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <h3 class="forecast-title">Pronóstico de los próximos días</h3>
-                    <div class="forecast-grid">${daysHTML}</div>
-                `;
-            } catch (error) {
-                weatherContainer.innerHTML = `<p style="color: #f85149;">Error al obtener el clima. Revisa tu conexión.</p>`;
-            }
-        }
-
-        async function obtenerClimaPorIP() {
-            try {
-                const ipResponse = await fetch('https://ipapi.co/json/');
-                const ipData = await ipResponse.json();
-                await obtenerClimaYPronostico(ipData.latitude, ipData.longitude, false);
-            } catch (error) {
-                weatherContainer.innerHTML = `<p style="color: #f85149;">Error al obtener ubicación por IP.</p>`;
-            }
-        }
-
-        solicitarUbicacion();
-    </script>
-</body>
-</html>
+// Iniciar servidor
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor corriendo en el puerto ${PORT}`);
+});
