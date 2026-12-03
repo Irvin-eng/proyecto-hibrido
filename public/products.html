@@ -11,13 +11,14 @@
         p { color: #8b949e; }
         .products-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 20px;
             margin-top: 20px;
         }
         .product-card {
             background: #161b22; border: 1px solid #30363d; border-radius: 12px;
             padding: 20px; text-align: center; transition: transform 0.2s;
+            position: relative;
         }
         .product-card:hover { transform: translateY(-5px); border-color: #58a6ff; }
         .product-card img {
@@ -25,6 +26,18 @@
         }
         .product-card h3 { margin: 15px 0 5px 0; font-size: 18px; color: #c9d1d9; }
         .product-card .price { font-size: 22px; color: #58a6ff; font-weight: bold; margin-bottom: 15px; }
+        
+        /* Selector de cantidad */
+        .quantity-selector {
+            display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 15px;
+        }
+        .quantity-selector button {
+            background: #30363d; color: white; border: none; width: 30px; height: 30px;
+            border-radius: 50%; cursor: pointer; font-weight: bold;
+        }
+        .quantity-selector button:hover { background: #58a6ff; }
+        .quantity-selector span { font-size: 18px; font-weight: bold; color: white; width: 20px; }
+
         .buy-btn {
             background: #238636; color: white; border: 1px solid rgba(255,255,255,0.1); padding: 12px;
             border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%;
@@ -32,6 +45,17 @@
         }
         .buy-btn:hover { background: #2ea043; }
         
+        /* Estilo para el botón de COMPRADO */
+        .buy-btn.comprado { background: #30363d; color: #8b949e; cursor: not-allowed; border-color: #30363d; }
+        .buy-btn.comprado:hover { background: #30363d; }
+
+        .badge-comprado {
+            position: absolute; top: 10px; right: 10px;
+            background: #238636; color: white; font-size: 12px;
+            padding: 5px 10px; border-radius: 20px; font-weight: bold;
+            display: none; z-index: 10;
+        }
+
         .modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 2000;
@@ -61,44 +85,86 @@
 
     <div class="container">
         <h2>Catálogo de Productos</h2>
-        <p>Selecciona un producto para iniciar el proceso de pago con PayPal.</p>
+        <p>Selecciona la cantidad y compra con PayPal.</p>
         
-        <div class="products-grid">
-            <div class="product-card">
+        <div class="products-grid" id="contenedorProductos">
+            <!-- Productos -->
+            <div class="product-card" data-nombre="Zapatos Deportivos">
+                <div class="badge-comprado">✔ Comprado</div>
                 <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=300&q=80" alt="Zapatos">
                 <h3>Zapatos Deportivos</h3>
                 <p class="price">$1,200 MXN</p>
-                <button class="buy-btn" onclick="abrirCheckout('Zapatos Deportivos', 1200)">Comprar</button>
+                <div class="quantity-selector">
+                    <button onclick="cambiarCantidad(this, -1)">-</button>
+                    <span class="qty">1</span>
+                    <button onclick="cambiarCantidad(this, 1)">+</button>
+                </div>
+                <button class="buy-btn" onclick="abrirCheckout('Zapatos Deportivos', 1200, this)">Comprar</button>
             </div>
-            <div class="product-card">
+            
+            <div class="product-card" data-nombre="Reloj Inteligente">
+                <div class="badge-comprado">✔ Comprado</div>
                 <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=300&q=80" alt="Reloj">
                 <h3>Reloj Inteligente</h3>
                 <p class="price">$2,500 MXN</p>
-                <button class="buy-btn" onclick="abrirCheckout('Reloj Inteligente', 2500)">Comprar</button>
+                <div class="quantity-selector">
+                    <button onclick="cambiarCantidad(this, -1)">-</button>
+                    <span class="qty">1</span>
+                    <button onclick="cambiarCantidad(this, 1)">+</button>
+                </div>
+                <button class="buy-btn" onclick="abrirCheckout('Reloj Inteligente', 2500, this)">Comprar</button>
             </div>
-            <div class="product-card">
+            
+            <div class="product-card" data-nombre="Audífonos Bluetooth">
+                <div class="badge-comprado">✔ Comprado</div>
                 <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=300&q=80" alt="Audífonos">
                 <h3>Audífonos Bluetooth</h3>
                 <p class="price">$800 MXN</p>
-                <button class="buy-btn" onclick="abrirCheckout('Audífonos Bluetooth', 800)">Comprar</button>
+                <div class="quantity-selector">
+                    <button onclick="cambiarCantidad(this, -1)">-</button>
+                    <span class="qty">1</span>
+                    <button onclick="cambiarCantidad(this, 1)">+</button>
+                </div>
+                <button class="buy-btn" onclick="abrirCheckout('Audífonos Bluetooth', 800, this)">Comprar</button>
             </div>
-            <div class="product-card">
+            
+            <div class="product-card" data-nombre="Laptop Gamer">
+                <div class="badge-comprado">✔ Comprado</div>
                 <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=300&q=80" alt="Laptop Gamer">
                 <h3>Laptop Gamer</h3>
                 <p class="price">$18,500 MXN</p>
-                <button class="buy-btn" onclick="abrirCheckout('Laptop Gamer', 18500)">Comprar</button>
+                <div class="quantity-selector">
+                    <button onclick="cambiarCantidad(this, -1)">-</button>
+                    <span class="qty">1</span>
+                    <button onclick="cambiarCantidad(this, 1)">+</button>
+                </div>
+                <button class="buy-btn" onclick="abrirCheckout('Laptop Gamer', 18500, this)">Comprar</button>
             </div>
-            <div class="product-card">
+            
+            <div class="product-card" data-nombre="Smartphone Pro">
+                <div class="badge-comprado">✔ Comprado</div>
                 <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=300&q=80" alt="Smartphone">
                 <h3>Smartphone Pro</h3>
                 <p class="price">$12,000 MXN</p>
-                <button class="buy-btn" onclick="abrirCheckout('Smartphone Pro', 12000)">Comprar</button>
+                <div class="quantity-selector">
+                    <button onclick="cambiarCantidad(this, -1)">-</button>
+                    <span class="qty">1</span>
+                    <button onclick="cambiarCantidad(this, 1)">+</button>
+                </div>
+                <button class="buy-btn" onclick="abrirCheckout('Smartphone Pro', 12000, this)">Comprar</button>
             </div>
-            <div class="product-card">
+            
+            <div class="product-card" data-nombre="Teclado Mecánico RGB">
+                <div class="badge-comprado">✔ Comprado</div>
                 <img src="https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=300&q=80" alt="Teclado Mecánico">
                 <h3>Teclado Mecánico RGB</h3>
                 <p class="price">$1,500 MXN</p>
-                <button class="buy-btn" onclick="abrirCheckout('Teclado Mecánico RGB', 1500)">Comprar</button>
+                <div class="quantity-selector">
+                    <button onclick="cambiarCantidad(this, -1)">-</button>
+                    <span class="qty">1</span>
+                    <button onclick="cambiarCantidad(this, 1)">+</button>
+                </div>
+                <button class="buy-btn" onclick="abrirCheckout('Teclado Mecánico RGB', 1500, this)">Comprar</button>
             </div>
         </div>
         <a href="/home.html" class="link">Volver al Inicio</a>
@@ -113,12 +179,12 @@
             <!-- Formulario que envía directo a PayPal Sandbox -->
             <form id="paypalForm" action="https://www.sandbox.paypal.com/cgi-bin/webscr" method="post" target="_blank">
                 <input type="hidden" name="cmd" value="_xclick">
-                <!-- AQUÍ VA TU CORREO DE LA CUENTA BUSINESS SANDBOX -->
                 <input type="hidden" name="business" value="sb-9pokn53377711@business.example.com"> 
                 <input type="hidden" name="item_name" id="paypalItemName" value="">
-                <input type="hidden" name="amount" id="paypalAmount" value="">
+                <input type="hidden" name="amount" id="paypalAmount" value=""> <!-- Aquí va el Total -->
+                <input type="hidden" name="quantity" id="paypalQuantity" value=""> <!-- Cantidad -->
                 <input type="hidden" name="currency_code" value="MXN">
-                <input type="hidden" name="return" value="https://proyecto-hibrido-production.up.railway.app/products.html?status=success">
+                <input type="hidden" name="return" id="returnUrl" value="">
                 <input type="hidden" name="cancel_return" value="https://proyecto-hibrido-production.up.railway.app/products.html?status=cancel">
                 
                 <button type="submit" class="buy-btn" style="background: #ffc439; color: black; font-weight: bold; border: none;">
@@ -131,18 +197,64 @@
     </div>
 
     <script>
-        function abrirCheckout(producto, precio) {
-            // Llenamos los datos en el modal
+        let productoActual = '';
+        let cantidadActual = 1;
+        let precioActual = 0;
+
+        // 1. Inicialización
+        window.onload = function() {
+            cargarProductosComprados();
+
+            // Verificar si volvimos de PayPal
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('status') === 'success') {
+                const pendiente = localStorage.getItem('compra_pendiente');
+                if (pendiente) {
+                    marcarComoComprado(pendiente);
+                    localStorage.removeItem('compra_pendiente');
+                }
+                alert('¡Gracias por tu compra! El pago se ha procesado correctamente.');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        };
+
+        // 2. Control de Cantidad
+        function cambiarCantidad(btn, cambio) {
+            const card = btn.closest('.product-card');
+            const qtySpan = card.querySelector('.qty');
+            let qty = parseInt(qtySpan.innerText) + cambio;
+            if (qty < 1) qty = 1; // Mínimo 1
+            qtySpan.innerText = qty;
+        }
+
+        // 3. Abrir Checkout
+        function abrirCheckout(producto, precio, btnElement) {
+            const card = btnElement.closest('.product-card');
+            const qty = parseInt(card.querySelector('.qty').innerText);
+            const total = precio * qty;
+
+            productoActual = producto;
+            cantidadActual = qty;
+            precioActual = total;
+
+            // Guardar pendiente
+            localStorage.setItem('compra_pendiente', producto);
+
+            // Rellenar modal
             document.getElementById('resumenProducto').innerHTML = `
                 Producto: <b>${producto}</b><br>
-                Total a pagar: <b>$${precio} MXN</b>
+                Cantidad: <b>${qty}</b><br>
+                Total a pagar: <b>$${total} MXN</b>
             `;
             
-            // Llenamos los datos ocultos del formulario de PayPal
+            // Rellenar PayPal
             document.getElementById('paypalItemName').value = producto;
-            document.getElementById('paypalAmount').value = precio;
+            document.getElementById('paypalAmount').value = total;
+            document.getElementById('paypalQuantity').value = qty;
             
-            // Mostramos el modal
+            const baseUrl = window.location.origin + window.location.pathname;
+            document.getElementById('returnUrl').value = `${baseUrl}?status=success`;
+
             document.getElementById('pagoModal').style.display = 'flex';
         }
 
@@ -150,15 +262,33 @@
             document.getElementById('pagoModal').style.display = 'none';
         }
 
-        // Verificar si volvimos de un pago exitoso
-        window.onload = function() {
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('status') === 'success') {
-                alert('¡Gracias por tu compra! El pago se ha procesado correctamente.');
-                // Limpiar la URL
-                window.history.replaceState({}, document.title, window.location.pathname);
-            }
-        };
+        // 4. Lógica de "Comprado"
+        function marcarComoComprado(nombreProducto) {
+            const cards = document.querySelectorAll('.product-card');
+            cards.forEach(card => {
+                if (card.getAttribute('data-nombre') === nombreProducto) {
+                    card.querySelector('.badge-comprado').style.display = 'block';
+                    const btn = card.querySelector('.buy-btn');
+                    btn.innerText = '✔ Comprado';
+                    btn.classList.add('comprado');
+                    btn.disabled = true;
+                    btn.removeAttribute('onclick');
+
+                    let comprados = JSON.parse(localStorage.getItem('productos_comprados')) || [];
+                    if (!comprados.includes(nombreProducto)) {
+                        comprados.push(nombreProducto);
+                        localStorage.setItem('productos_comprados', JSON.stringify(comprados));
+                    }
+                }
+            });
+        }
+
+        function cargarProductosComprados() {
+            let comprados = JSON.parse(localStorage.getItem('productos_comprados')) || [];
+            comprados.forEach(nombre => {
+                marcarComoComprado(nombre);
+            });
+        }
     </script>
 </body>
 </html>
