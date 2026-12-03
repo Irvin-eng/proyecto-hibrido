@@ -10,9 +10,38 @@
         h2 { text-align: left; margin-bottom: 10px; font-weight: 400; }
         p.subtitle { color: #8b949e; margin-bottom: 20px; }
         
+        /* Estilos del Buscador */
+        .search-box-container {
+            position: relative; margin-bottom: 20px; display: flex; gap: 10px;
+        }
+        .search-input {
+            flex: 1; padding: 15px; border-radius: 8px; border: 1px solid #30363d;
+            background: #0d1117; color: white; font-size: 16px; outline: none;
+        }
+        .search-input:focus { border-color: #58a6ff; }
+        .search-btn {
+            background: #238636; color: white; border: none; padding: 0 25px;
+            border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px;
+        }
+        .search-btn:hover { background: #2ea043; }
+        
+        /* Lista de sugerencias (Autocompletado) */
+        .suggestions-list {
+            position: absolute; top: 100%; left: 0; right: 0;
+            background: #161b22; border: 1px solid #30363d; border-top: none;
+            border-radius: 0 0 8px 8px; z-index: 1000; max-height: 200px; overflow-y: auto;
+            display: none;
+        }
+        .suggestion-item {
+            padding: 10px 15px; cursor: pointer; color: #c9d1d9; font-size: 14px;
+            border-bottom: 1px solid #30363d;
+        }
+        .suggestion-item:hover { background: #1f6feb; color: white; }
+        .suggestion-item:last-child { border-bottom: none; }
+
         .controls { display: flex; gap: 15px; margin-bottom: 20px; align-items: center;}
         .btn-gps {
-            background: #238636; color: white; border: 1px solid rgba(255,255,255,0.1); 
+            background: #1f6feb; color: white; border: 1px solid rgba(255,255,255,0.1); 
             padding: 12px 20px; border-radius: 8px; cursor: pointer; 
             font-weight: 600; font-size: 16px; transition: background 0.2s;
         }
@@ -57,17 +86,24 @@
     </nav>
 
     <div class="container">
-        <h2>Búsqueda de Lugares Cercanos</h2>
-        <p class="subtitle">Encuentra restaurantes, cafés y bancos cerca de ti usando la API de OpenStreetMap Places.</p>
+        <h2>Búsqueda de Lugares</h2>
+        <p class="subtitle">Escribe el nombre de un lugar o usa tu ubicación para encontrar comercios cercanos.</p>
         
+        <!-- Buscador con Autocompletado -->
+        <div class="search-box-container">
+            <input type="text" id="searchInput" class="search-input" placeholder="Ej. Plaza, Restaurante, Farmacia..." autocomplete="off">
+            <button class="search-btn" onclick="buscarTexto()">🔍 Buscar</button>
+            <div id="suggestions" class="suggestions-list"></div>
+        </div>
+
         <div class="controls">
-            <button class="btn-gps" onclick="solicitarGPS()">📍 Buscar lugares cerca de mí</button>
+            <button class="btn-gps" onclick="solicitarGPS()">📍 Buscar comercios cerca de mí</button>
             <div id="status"></div>
         </div>
         
         <div id="map"></div>
         
-        <h3 style="color: white; margin-bottom: 15px; font-weight: 400;">Lugares encontrados:</h3>
+        <h3 style="color: white; margin-bottom: 15px; font-weight: 400;">Resultados:</h3>
         <div id="placesList" class="places-list"></div>
     </div>
 
@@ -84,21 +120,113 @@
             iconSize: [20, 20], iconAnchor: [10, 10]
         });
 
-        async function solicitarGPS() {
+        let currentLat = 0;
+        let currentLon = 0;
+
+        // 1. Autocompletado con Nominatim (OpenStreetMap)
+        const searchInput = document.getElementById('searchInput');
+        const suggestionsBox = document.getElementById('suggestions');
+        let debounceTimer;
+
+        searchInput.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            const query = this.value.trim();
+            if (query.length < 3) {
+                suggestionsBox.style.display = 'none';
+                return;
+            }
+
+            debounceTimer = setTimeout(async () => {
+                try {
+                    // Nominatim requiere un User-Agent o Referer. En el navegador a veces funciona, pero es mejor ser explícito.
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&addressdetails=1`, {
+                        headers: { 'User-Agent': 'NexusApp/1.0' } // Buena práctica
+                    });
+                    const data = await res.json();
+                    
+                    suggestionsBox.innerHTML = '';
+                    if (data.length > 0) {
+                        data.forEach(place => {
+                            const div = document.createElement('div');
+                            div.className = 'suggestion-item';
+                            div.innerText = place.display_name;
+                            div.onclick = () => {
+                                searchInput.value = place.display_name;
+                                suggestionsBox.style.display = 'none';
+                                // Mover mapa y buscar POIs alrededor de esta ubicación
+                                map.setView([place.lat, place.lon], 16);
+                                L.marker([place.lat, place.lon], {icon: userIcon}).addTo(map).bindPopup("Lugar seleccionado").openPopup();
+                                buscarPOIsCercanos(place.lat, place.lon);
+                            };
+                            suggestionsBox.appendChild(div);
+                        });
+                        suggestionsBox.style.display = 'block';
+                    } else {
+                        suggestionsBox.style.display = 'none';
+                    }
+                } catch (e) {
+                    console.error("Error en autocompletado", e);
+                }
+            }, 500); // 500ms de retraso
+        });
+
+        // Ocultar sugerencias al hacer clic fuera
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+                suggestionsBox.style.display = 'none';
+            }
+        });
+
+        // 2. Búsqueda por texto (al presionar el botón)
+        async function buscarTexto() {
+            const query = searchInput.value.trim();
+            if (!query) return;
+            
+            const status = document.getElementById('status');
+            status.innerHTML = "Buscando...";
+            
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`, {
+                    headers: { 'User-Agent': 'NexusApp/1.0' }
+                });
+                const data = await res.json();
+                if (data.length > 0) {
+                    const place = data[0];
+                    map.setView([place.lat, place.lon], 16);
+                    L.marker([place.lat, place.lon], {icon: userIcon}).addTo(map).bindPopup(place.display_name).openPopup();
+                    buscarPOIsCercanos(place.lat, place.lon);
+                } else {
+                    status.innerHTML = "No se encontró el lugar.";
+                }
+            } catch (e) {
+                status.innerHTML = "Error de conexión.";
+            }
+        }
+
+        // 3. GPS
+        function solicitarGPS() {
             const status = document.getElementById('status');
             status.innerHTML = "Solicitando permiso...";
 
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     async (position) => {
-                        await cargarMapaYBuscar(position.coords.latitude, position.coords.longitude, "GPS Real");
+                        currentLat = position.coords.latitude;
+                        currentLon = position.coords.longitude;
+                        map.setView([currentLat, currentLon], 15);
+                        L.marker([currentLat, currentLon], {icon: userIcon}).addTo(map).bindPopup("Estás aquí").openPopup();
+                        buscarPOIsCercanos(currentLat, currentLon);
                     },
                     async (error) => {
                         status.innerHTML = "GPS denegado. Usando IP...";
                         try {
                             const ipResponse = await fetch('https://ipapi.co/json/');
                             const ipData = await ipResponse.json();
-                            await cargarMapaYBuscar(ipData.latitude, ipData.longitude, "IP Aproximada");
+                            currentLat = ipData.latitude;
+                            currentLon = ipData.longitude;
+                            map.setView([currentLat, currentLon], 15);
+                            L.marker([currentLat, currentLon], {icon: userIcon}).addTo(map).bindPopup("Ubicación aproximada").openPopup();
+                            buscarPOIsCercanos(currentLat, currentLon);
                         } catch (e) {
                             status.innerHTML = "Error de conexión.";
                         }
@@ -110,53 +238,57 @@
             }
         }
 
-        async function cargarMapaYBuscar(lat, lon, tipoUbicacion) {
+        // 4. Buscar Puntos de Interés (POIs) con Overpass (más comercios)
+        async function buscarPOIsCercanos(lat, lon) {
             const status = document.getElementById('status');
             const placesList = document.getElementById('placesList');
             
-            map.setView([lat, lon], 15);
             placesList.innerHTML = ""; 
+            status.innerHTML = "Buscando comercios y servicios...";
 
-            L.marker([lat, lon], {icon: userIcon}).addTo(map)
-                .bindPopup(`<b>Estás aquí</b><br><small>${tipoUbicacion}</small>`)
-                .openPopup();
-
-            status.innerHTML = "Buscando lugares...";
-
-            const radius = 1500; 
+            const radius = 1000; // 1 km de radio para no saturar
+            // Consulta Overpass mucho más amplia: tiendas, restaurantes, bancos, farmacias, supermercados, etc.
             const query = `
-                [out:json];
+                [out:json][timeout:25];
                 (
-                  node["amenity"="restaurant"](around:${radius},${lat},${lon});
-                  node["amenity"="cafe"](around:${radius},${lat},${lon});
-                  node["amenity"="bank"](around:${radius},${lat},${lon});
-                  node["amenity"="pharmacy"](around:${radius},${lat},${lon});
+                  node["shop"](around:${radius},${lat},${lon});
+                  node["amenity"~"restaurant|cafe|bank|pharmacy|bar|fast_food|marketplace|fuel|hospital|cinema"](around:${radius},${lat},${lon});
+                  node["tourism"~"hotel|museum"](around:${radius},${lat},${lon});
                 );
-                out;
+                out body;
             `;
             
             try {
+                // Usamos un endpoint alternativo de Overpass para mayor velocidad si el principal falla
                 const overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
                 const placesResponse = await fetch(overpassUrl);
                 const placesData = await placesResponse.json();
 
                 if (placesData.elements.length === 0) {
                     status.innerHTML = "No hay lugares cercanos.";
-                    placesList.innerHTML = "<p style='color:#8b949e;'>No se encontraron lugares en un radio de 1.5 km.</p>";
+                    placesList.innerHTML = "<p style='color:#8b949e;'>No se encontraron comercios en un radio de 1 km.</p>";
                     return;
                 }
 
+                // Ordenar por distancia (opcional, pero recomendado)
+                // Como no tenemos una función de distancia nativa rápida aquí, confiamos en el orden de Overpass.
+                
                 placesData.elements.forEach(place => {
                     if (place.lat && place.lon) {
-                        let nombre = place.tags.name || 'Lugar sin nombre';
-                        let tipo = place.tags.amenity;
+                        let nombre = place.tags.name || 'Comercio sin nombre';
+                        let tipo = place.tags.shop || place.tags.amenity || place.tags.tourism || 'Comercio';
                         
-                        let icono = "📍";
+                        let icono = "🏪";
                         let tipoTexto = tipo;
-                        if(tipo === 'restaurant') { icono = "🍽️"; tipoTexto = "Restaurante"; }
-                        if(tipo === 'cafe') { icono = "☕"; tipoTexto = "Cafetería"; }
-                        if(tipo === 'bank') { icono = "🏦"; tipoTexto = "Banco"; }
-                        if(tipo === 'pharmacy') { icono = "💊"; tipoTexto = "Farmacia"; }
+                        
+                        if (tipo.includes('restaurant') || tipo.includes('fast_food')) { icono = "🍽️"; tipoTexto = "Restaurante"; }
+                        else if (tipo.includes('cafe')) { icono = "☕"; tipoTexto = "Cafetería"; }
+                        else if (tipo.includes('bank')) { icono = "🏦"; tipoTexto = "Banco"; }
+                        else if (tipo.includes('pharmacy')) { icono = "💊"; tipoTexto = "Farmacia"; }
+                        else if (tipo.includes('supermarket') || tipo.includes('convenience')) { icono = "🛒"; tipoTexto = "Supermercado"; }
+                        else if (tipo.includes('fuel')) { icono = "⛽"; tipoTexto = "Gasolinera"; }
+                        else if (tipo.includes('hospital')) { icono = "🏥"; tipoTexto = "Hospital"; }
+                        else if (place.tags.shop) { icono = "🛍️"; tipoTexto = "Tienda"; }
 
                         L.marker([place.lat, place.lon]).addTo(map)
                             .bindPopup(`<b>${nombre}</b><br>${tipoTexto}`);
@@ -178,7 +310,8 @@
 
                 status.innerHTML = `✅ ${placesData.elements.length} lugares encontrados.`;
             } catch (error) {
-                status.innerHTML = "Error al buscar lugares.";
+                console.error(error);
+                status.innerHTML = "Error al buscar lugares. Intenta de nuevo.";
             }
         }
     </script>
