@@ -28,7 +28,8 @@
         }
         .main-weather-top { display: flex; justify-content: space-between; align-items: flex-start; }
         .main-weather-temp { font-size: 72px; font-weight: 300; color: white; line-height: 1; margin: 0; }
-        .main-weather-icon { width: 100px; height: 100px; }
+        /* ✅ Corrección visual: fondo transparente y sombra para que los iconos se vean bien */
+        .main-weather-icon { width: 100px; height: 100px; background: transparent; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); }
         .main-weather-desc { font-size: 20px; color: white; text-transform: capitalize; margin-top: 10px; }
         .main-weather-feels { font-size: 14px; color: #8b949e; margin-top: 5px; }
 
@@ -53,7 +54,8 @@
         }
         .forecast-card:hover { background: #21262d; transform: translateY(-5px); border-color: #58a6ff; }
         .forecast-card .day { color: #8b949e; font-size: 14px; margin-bottom: 10px; }
-        .forecast-card img { width: 50px; }
+        /* ✅ Corrección visual: fondo transparente y sombra para los iconos del pronóstico */
+        .forecast-card img { width: 50px; background: transparent; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4)); }
         .forecast-card .temp { font-size: 20px; font-weight: bold; margin-top: 5px; color: white; }
         .forecast-card .desc { font-size: 12px; color: #8b949e; margin-top: 5px; text-transform: capitalize; }
 
@@ -184,10 +186,17 @@
                 const visibility = (currentData.visibility / 1000).toFixed(1);
                 const pressure = currentData.main.pressure;
 
+                // ✅ CORRECCIÓN: Ahora toma la temperatura máxima del día, no la de la madrugada
                 const dailyForecast = {};
                 forecastData.list.forEach(item => {
                     const date = item.dt_txt.split(' ')[0];
-                    if (!dailyForecast[date]) dailyForecast[date] = item;
+                    if (!dailyForecast[date]) {
+                        dailyForecast[date] = item;
+                    } else {
+                        if (item.main.temp > dailyForecast[date].main.temp) {
+                            dailyForecast[date] = item;
+                        }
+                    }
                 });
 
                 const daysHTML = Object.keys(dailyForecast).slice(0, 5).map(date => {
