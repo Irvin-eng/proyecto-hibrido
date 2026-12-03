@@ -34,7 +34,6 @@
         }
         .buy-btn:hover { background: #2ea043; }
         
-        /* Estilos del Modal de Pago */
         .modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 2000;
@@ -47,7 +46,6 @@
         .checkout-step { display: none; }
         .checkout-step.active { display: block; }
         
-        /* Spinner de carga */
         .spinner {
             border: 4px solid rgba(255,255,255,0.1);
             width: 40px; height: 40px; border-radius: 50%;
@@ -78,44 +76,41 @@
         <p>Selecciona un producto para iniciar el proceso de pago con PayPal.</p>
         
         <div class="products-grid">
-            <!-- Productos Originales -->
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=300&q=80" alt="Zapatos">
                 <h3>Zapatos Deportivos</h3>
                 <p class="price">$1,200 MXN</p>
-                <button class="buy-btn" onclick="iniciarCheckout('Zapatos Deportivos', 1200)">Comprar</button>
+                <button class="buy-btn" onclick="abrirPayPal('Zapatos Deportivos', 1200)">Comprar</button>
             </div>
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=300&q=80" alt="Reloj">
                 <h3>Reloj Inteligente</h3>
                 <p class="price">$2,500 MXN</p>
-                <button class="buy-btn" onclick="iniciarCheckout('Reloj Inteligente', 2500)">Comprar</button>
+                <button class="buy-btn" onclick="abrirPayPal('Reloj Inteligente', 2500)">Comprar</button>
             </div>
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=300&q=80" alt="Audífonos">
                 <h3>Audífonos Bluetooth</h3>
                 <p class="price">$800 MXN</p>
-                <button class="buy-btn" onclick="iniciarCheckout('Audífonos Bluetooth', 800)">Comprar</button>
+                <button class="buy-btn" onclick="abrirPayPal('Audífonos Bluetooth', 800)">Comprar</button>
             </div>
-
-            <!-- Productos Nuevos (Electrónicos) -->
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=300&q=80" alt="Laptop Gamer">
                 <h3>Laptop Gamer</h3>
                 <p class="price">$18,500 MXN</p>
-                <button class="buy-btn" onclick="iniciarCheckout('Laptop Gamer', 18500)">Comprar</button>
+                <button class="buy-btn" onclick="abrirPayPal('Laptop Gamer', 18500)">Comprar</button>
             </div>
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=300&q=80" alt="Smartphone">
                 <h3>Smartphone Pro</h3>
                 <p class="price">$12,000 MXN</p>
-                <button class="buy-btn" onclick="iniciarCheckout('Smartphone Pro', 12000)">Comprar</button>
+                <button class="buy-btn" onclick="abrirPayPal('Smartphone Pro', 12000)">Comprar</button>
             </div>
             <div class="product-card">
                 <img src="https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=300&q=80" alt="Teclado Mecánico">
                 <h3>Teclado Mecánico RGB</h3>
                 <p class="price">$1,500 MXN</p>
-                <button class="buy-btn" onclick="iniciarCheckout('Teclado Mecánico RGB', 1500)">Comprar</button>
+                <button class="buy-btn" onclick="abrirPayPal('Teclado Mecánico RGB', 1500)">Comprar</button>
             </div>
         </div>
         <a href="/home.html" class="link">Volver al Inicio</a>
@@ -123,18 +118,11 @@
 
     <div id="pagoModal" class="modal">
         <div class="modal-content">
-            <!-- PASO 1: RESUMEN -->
-            <div id="step1" class="checkout-step active">
-                <h2 style="color: #58a6ff;">Resumen de Compra</h2>
-                <p id="resumenProducto" style="margin-bottom: 20px; font-size: 18px;"></p>
-                <button class="buy-btn" onclick="irAPaso2()">Proceder al Pago</button>
-                <button class="buy-btn" style="margin-top: 10px; background: transparent; border: 1px solid #30363d;" onclick="cerrarModal()">Cancelar</button>
-            </div>
-            
-            <!-- PASO 2: BOTÓN DE PAYPAL -->
-            <div id="step2" class="checkout-step">
+            <!-- PASO 2: BOTÓN DE PAYPAL (Ahora es el primer paso) -->
+            <div id="step2" class="checkout-step active">
                 <h2>Pago con PayPal</h2>
-                <p style="margin-bottom: 20px;">Haz clic en el botón de abajo para pagar de forma segura con tu cuenta de PayPal.</p>
+                <p id="resumenProducto" style="margin-bottom: 20px; font-size: 18px; color: white;"></p>
+                <p style="margin-bottom: 20px;">Haz clic en el botón de abajo para pagar de forma segura.</p>
                 
                 <!-- Aquí se renderiza el botón de PayPal -->
                 <div id="paypal-button-container"></div>
@@ -162,7 +150,8 @@
         let productoActual = '';
         let precioActual = 0;
 
-        function iniciarCheckout(producto, precio) {
+        // Nueva función que se ejecuta directo al darle "Comprar"
+        function abrirPayPal(producto, precio) {
             productoActual = producto;
             precioActual = precio;
             
@@ -170,16 +159,13 @@
                 Producto: <b>${producto}</b><br>
                 Total a pagar: <b>$${precio} MXN</b>
             `;
-            cambiarPaso(1);
+            
+            // Mostrar el modal directo en el paso 2
             document.getElementById('pagoModal').style.display = 'flex';
-        }
-
-        function irAPaso2() {
             cambiarPaso(2);
-            // Retraso de 100ms para asegurar que el div sea visible antes de renderizar PayPal
-            setTimeout(() => {
-                renderPayPalButtons();
-            }, 100); 
+            
+            // Renderizar PayPal
+            setTimeout(() => { renderPayPalButtons(); }, 100); 
         }
 
         function cambiarPaso(paso) {
@@ -187,10 +173,9 @@
             document.getElementById(`step${paso}`).classList.add('active');
         }
 
-        // Lógica única de PayPal
         function renderPayPalButtons() {
             const container = document.getElementById('paypal-button-container');
-            container.innerHTML = ''; // Limpiar botones anteriores
+            container.innerHTML = ''; 
 
             paypal.Buttons({
                 createOrder: async () => {
@@ -207,11 +192,7 @@
                     const res = await fetch('/api/paypal/capture-order', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ 
-                            orderID: data.orderID,
-                            producto: productoActual, 
-                            precio: precioActual
-                        })
+                        body: JSON.stringify({ orderID: data.orderID, producto: productoActual, precio: precioActual })
                     });
                     const captureData = await res.json();
                     
