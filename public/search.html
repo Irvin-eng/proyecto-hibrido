@@ -10,10 +10,7 @@
         h2 { text-align: left; margin-bottom: 10px; font-weight: 400; }
         p.subtitle { color: #8b949e; margin-bottom: 20px; }
         
-        /* Estilos del Buscador */
-        .search-box-container {
-            position: relative; margin-bottom: 20px; display: flex; gap: 10px;
-        }
+        .search-box-container { position: relative; margin-bottom: 20px; display: flex; gap: 10px; }
         .search-input {
             flex: 1; padding: 15px; border-radius: 8px; border: 1px solid #30363d;
             background: #0d1117; color: white; font-size: 16px; outline: none;
@@ -25,7 +22,6 @@
         }
         .search-btn:hover { background: #2ea043; }
         
-        /* Lista de sugerencias (Autocompletado) */
         .suggestions-list {
             position: absolute; top: 100%; left: 0; right: 0;
             background: #161b22; border: 1px solid #30363d; border-top: none;
@@ -89,7 +85,6 @@
         <h2>Búsqueda de Lugares</h2>
         <p class="subtitle">Escribe el nombre de un lugar o usa tu ubicación para encontrar comercios cercanos.</p>
         
-        <!-- Buscador con Autocompletado -->
         <div class="search-box-container">
             <input type="text" id="searchInput" class="search-input" placeholder="Ej. Plaza, Restaurante, Farmacia..." autocomplete="off">
             <button class="search-btn" onclick="buscarTexto()">🔍 Buscar</button>
@@ -123,7 +118,6 @@
         let currentLat = 0;
         let currentLon = 0;
 
-        // 1. Autocompletado con Nominatim (OpenStreetMap)
         const searchInput = document.getElementById('searchInput');
         const suggestionsBox = document.getElementById('suggestions');
         let debounceTimer;
@@ -138,9 +132,8 @@
 
             debounceTimer = setTimeout(async () => {
                 try {
-                    // Nominatim requiere un User-Agent o Referer. En el navegador a veces funciona, pero es mejor ser explícito.
                     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&addressdetails=1`, {
-                        headers: { 'User-Agent': 'NexusApp/1.0' } // Buena práctica
+                        headers: { 'User-Agent': 'NexusApp/1.0' }
                     });
                     const data = await res.json();
                     
@@ -153,7 +146,6 @@
                             div.onclick = () => {
                                 searchInput.value = place.display_name;
                                 suggestionsBox.style.display = 'none';
-                                // Mover mapa y buscar POIs alrededor de esta ubicación
                                 map.setView([place.lat, place.lon], 16);
                                 L.marker([place.lat, place.lon], {icon: userIcon}).addTo(map).bindPopup("Lugar seleccionado").openPopup();
                                 buscarPOIsCercanos(place.lat, place.lon);
@@ -167,17 +159,15 @@
                 } catch (e) {
                     console.error("Error en autocompletado", e);
                 }
-            }, 500); // 500ms de retraso
+            }, 500);
         });
 
-        // Ocultar sugerencias al hacer clic fuera
         document.addEventListener('click', (e) => {
             if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
                 suggestionsBox.style.display = 'none';
             }
         });
 
-        // 2. Búsqueda por texto (al presionar el botón)
         async function buscarTexto() {
             const query = searchInput.value.trim();
             if (!query) return;
@@ -203,7 +193,6 @@
             }
         }
 
-        // 3. GPS
         function solicitarGPS() {
             const status = document.getElementById('status');
             status.innerHTML = "Solicitando permiso...";
@@ -238,7 +227,6 @@
             }
         }
 
-        // 4. Buscar Puntos de Interés (POIs) con Overpass (más comercios)
         async function buscarPOIsCercanos(lat, lon) {
             const status = document.getElementById('status');
             const placesList = document.getElementById('placesList');
@@ -246,10 +234,12 @@
             placesList.innerHTML = ""; 
             status.innerHTML = "Buscando comercios y servicios...";
 
-            const radius = 1000; // 1 km de radio para no saturar
-            // Consulta Overpass mucho más amplia: tiendas, restaurantes, bancos, farmacias, supermercados, etc.
+            // Reducimos el radio a 800 metros para consultas más rápidas
+            const radius = 800; 
+            
+            // Consulta Overpass ampliada, pero con timeout más bajo
             const query = `
-                [out:json][timeout:25];
+                [out:json][timeout:15];
                 (
                   node["shop"](around:${radius},${lat},${lon});
                   node["amenity"~"restaurant|cafe|bank|pharmacy|bar|fast_food|marketplace|fuel|hospital|cinema"](around:${radius},${lat},${lon});
@@ -259,20 +249,17 @@
             `;
             
             try {
-                // Usamos un endpoint alternativo de Overpass para mayor velocidad si el principal falla
-                const overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
+                // 🚀 CAMBIO IMPORTANTE: Usamos un endpoint alternativo de Overpass (Private.coffee) que es más rápido
+                const overpassUrl = `https://overpass.private.coffee/api/interpreter?data=${encodeURIComponent(query)}`;
                 const placesResponse = await fetch(overpassUrl);
                 const placesData = await placesResponse.json();
 
                 if (placesData.elements.length === 0) {
                     status.innerHTML = "No hay lugares cercanos.";
-                    placesList.innerHTML = "<p style='color:#8b949e;'>No se encontraron comercios en un radio de 1 km.</p>";
+                    placesList.innerHTML = "<p style='color:#8b949e;'>No se encontraron comercios en un radio de 800 metros.</p>";
                     return;
                 }
 
-                // Ordenar por distancia (opcional, pero recomendado)
-                // Como no tenemos una función de distancia nativa rápida aquí, confiamos en el orden de Overpass.
-                
                 placesData.elements.forEach(place => {
                     if (place.lat && place.lon) {
                         let nombre = place.tags.name || 'Comercio sin nombre';
