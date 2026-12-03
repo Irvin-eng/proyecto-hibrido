@@ -14,13 +14,12 @@
             margin-top: 20px; text-align: left; border: 1px solid #30363d;
         }
         .info-box h3 { margin-bottom: 10px; color: #58a6ff; }
-        .info-box p { margin-bottom: 10px; color: #c9d1d9; font-size: 15px; }
+        .info-box p { margin-bottom: 10px; color: #c9d1d9; font-size: 15px; line-height: 1.6; }
         .info-box strong { color: #8b949e; }
         
         #map-empresa { 
             height: 300px; width: 100%; border-radius: 12px; 
             margin-top: 15px; border: 1px solid #30363d; 
-            /* El filtro de inversión hace que el mapa se vea oscuro y combine con tu diseño */
             filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); 
         }
         .link { color: #58a6ff; text-align: left; margin-top: 25px; display: block; }
@@ -48,7 +47,14 @@
             <h3>Nuestra Empresa</h3>
             <p>NexusApp es tu tienda de electrónica de confianza en Ciudad Juárez. Nos dedicamos a ofrecer los mejores dispositivos tecnológicos, desde smartphones y laptops hasta accesorios de alta gama. Nuestro objetivo es acercar la tecnología del futuro a tus manos, garantizando calidad, innovación y el mejor servicio.</p>
             
-            <h3 style="margin-top: 20px;">Datos de Contacto</h3>
+            <!-- Nuevas secciones de Misión y Visión -->
+            <h3 style="margin-top: 25px;">Misión</h3>
+            <p>Proveer a nuestros clientes con tecnología de vanguardia y productos electrónicos de la más alta calidad, ofreciendo una experiencia de compra segura, ágil y con un servicio al cliente excepcional que supere sus expectativas.</p>
+            
+            <h3 style="margin-top: 25px;">Visión</h3>
+            <p>Ser la tienda de electrónica líder y referente en la región, reconocida por nuestra innovación constante, confiabilidad y compromiso con el desarrollo tecnológico de nuestra comunidad.</p>
+
+            <h3 style="margin-top: 25px;">Datos de Contacto</h3>
             <p><strong>🏢 Empresa:</strong> NexusApp Electronics</p>
             <p><strong>📍 Dirección:</strong> Bosque de Aranjuez, 85316, Ciudad Juárez, Chihuahua, México.</p>
             <p><strong>📞 Teléfono:</strong> +52 656 123 4567</p>
@@ -62,7 +68,6 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // Coordenadas aproximadas de Bosque de Aranjuez, Cd. Juárez
         const latEmpresa = 31.6855; 
         const lonEmpresa = -106.4135;
 
