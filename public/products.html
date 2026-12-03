@@ -134,7 +134,7 @@
             <!-- PASO 2: BOTÓN DE PAYPAL -->
             <div id="step2" class="checkout-step">
                 <h2>Pago con PayPal</h2>
-                <p style="margin-bottom: 20px;">Serás redirigido a PayPal para completar tu compra de forma segura.</p>
+                <p style="margin-bottom: 20px;">Haz clic en el botón de abajo para pagar de forma segura con tu cuenta de PayPal.</p>
                 
                 <!-- Aquí se renderiza el botón de PayPal -->
                 <div id="paypal-button-container"></div>
@@ -176,7 +176,7 @@
 
         function irAPaso2() {
             cambiarPaso(2);
-            // Pequeño retraso para asegurar que el contenedor sea visible antes de renderizar
+            // Retraso de 100ms para asegurar que el div sea visible antes de renderizar PayPal
             setTimeout(() => {
                 renderPayPalButtons();
             }, 100); 
