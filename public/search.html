@@ -51,6 +51,7 @@
         .place-card h4 { color: #c9d1d9; margin-bottom: 5px; font-size: 16px; }
         .place-card p { color: #8b949e; font-size: 13px; text-transform: capitalize; }
         .place-card .icon { font-size: 20px; margin-bottom: 10px; display: block; }
+        .place-card .distance { color: #58a6ff; font-size: 12px; font-weight: bold; margin-top: 5px; }
     </style>
 </head>
 <body>
@@ -90,6 +91,8 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        const GEOAPIFY_API_KEY = 'ca38b7fd5db042cb955e021e61e57f6f';
+
         const map = L.map('map').setView([23.6345, -102.5528], 5);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors'
@@ -104,7 +107,6 @@
         let userLat = null;
         let userLon = null;
 
-        // 1. Obtener ubicación al cargar la página (para que el buscador sepa dónde buscar)
         window.onload = function() {
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
@@ -116,7 +118,6 @@
                         document.getElementById('status').innerHTML = "📍 Ubicación lista. Busca algo.";
                     },
                     (error) => {
-                        // Si falla el GPS, usamos IP
                         fetch('https://ipapi.co/json/').then(res => res.json()).then(ipData => {
                             userLat = ipData.latitude;
                             userLon = ipData.longitude;
@@ -129,55 +130,67 @@
             }
         };
 
-        // 2. Buscador por Texto (Busca cerca de ti)
+        // Diccionario de sinónimos y categorías (SIEMPRE EN MINÚSCULAS)
+        const categoriasGeoapify = {
+            "plaza": "commercial.shopping_mall",
+            "centro comercial": "commercial.shopping_mall",
+            "mall": "commercial.shopping_mall",
+            "tienda": "commercial",
+            "tiendas": "commercial",
+            "super": "commercial.supermarket",
+            "supermercado": "commercial.supermarket",
+            "mercado": "commercial.marketplace",
+            "restaurante": "catering.restaurant",
+            "comida": "catering.restaurant",
+            "cafe": "catering.cafe",
+            "cafeteria": "catering.cafe",
+            "cafetería": "catering.cafe",
+            "farmacia": "healthcare.pharmacy",
+            "banco": "service.financial.bank",
+            "gasolinera": "service.vehicle.fuel",
+            "hospital": "healthcare.hospital",
+            "hotel": "accommodation.hotel",
+            "bar": "catering.bar",
+            "pub": "catering.pub",
+            "panaderia": "catering.bakery",
+            "panadería": "catering.bakery"
+        };
+
         async function buscarPorTexto() {
-            const query = document.getElementById('searchInput').value.trim();
+            // Convertimos la búsqueda a minúsculas para ignorar mayúsculas
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            
             if (!query) return alert("Escribe qué buscar");
             if (!userLat || !userLon) return alert("Esperando ubicación...");
 
             const status = document.getElementById('status');
             status.innerHTML = "Buscando...";
 
-            // Usamos Overpass con el filtro "around" para buscar cerca de ti
-            // Traducimos palabras comunes para que Overpass entienda qué buscar
-            let amenityQuery = "";
-            const q = query.toLowerCase();
-            if (q.includes("restaurante") || q.includes("comida")) amenityQuery = '["amenity"~"restaurant|fast_food|food_court"]';
-            else if (q.includes("cafe") || q.includes("cafetería")) amenityQuery = '["amenity"="cafe"]';
-            else if (q.includes("farmacia")) amenityQuery = '["amenity"="pharmacy"]';
-            else if (q.includes("banco")) amenityQuery = '["amenity"="bank"]';
-            else if (q.includes("tienda") || q.includes("comercio")) amenityQuery = '["shop"]';
-            else if (q.includes("super") || q.includes("mercado")) amenityQuery = '["shop"~"supermarket|convenience|marketplace"]';
-            else if (q.includes("gasolinera")) amenityQuery = '["amenity"="fuel"]';
-            else if (q.includes("hospital")) amenityQuery = '["amenity"="hospital"]';
-            else if (q.includes("hotel")) amenityQuery = '["tourism"="hotel"]';
-            else {
-                // Si no es una palabra conocida, buscamos en el nombre del lugar
-                amenityQuery = `["name"~"${query}", i]`; 
+            // Buscamos si la palabra está en nuestro diccionario
+            let categoria = categoriasGeoapify[query] || null;
+
+            const radius = 5000; // 5 km
+            let url = '';
+
+            if (categoria) {
+                // Si encontramos la categoría, buscamos directo por categoría
+                url = `https://api.geoapify.com/v2/places?categories=${categoria}&filter=circle:${userLon},${userLat},${radius}&bias=proximity:${userLon},${userLat}&limit=20&apiKey=${GEOAPIFY_API_KEY}`;
+            } else {
+                // Si no, buscamos por nombre (con el texto original, no en minúsculas)
+                const textoOriginal = document.getElementById('searchInput').value.trim();
+                // Buscamos en comercios que contengan ese nombre
+                url = `https://api.geoapify.com/v2/places?name=${encodeURIComponent(textoOriginal)}&filter=circle:${userLon},${userLat},${radius}&bias=proximity:${userLon},${userLat}&limit=20&apiKey=${GEOAPIFY_API_KEY}`;
             }
 
-            const radius = 5000; // 5 km a la redonda
-            const overpassQuery = `
-                [out:json][timeout:15];
-                (
-                  node${amenityQuery}(around:${radius},${userLat},${userLon});
-                  node["name"~"${query}", i](around:${radius},${userLat},${userLon});
-                );
-                out body;
-            `;
-
             try {
-                const url = `https://overpass.private.coffee/api/interpreter?data=${encodeURIComponent(overpassQuery)}`;
                 const res = await fetch(url);
                 const data = await res.json();
-                
-                mostrarResultados(data.elements, query);
+                mostrarResultados(data.features || [], query);
             } catch (error) {
                 status.innerHTML = "Error al buscar. Intenta de nuevo.";
             }
         }
 
-        // 3. GPS Manual (Botón)
         function solicitarGPS() {
             const status = document.getElementById('status');
             status.innerHTML = "Obteniendo ubicación...";
@@ -212,79 +225,77 @@
             }
         }
 
-        // 4. Buscar POIs Cercanos (modo general)
         async function buscarPOIsCercanos(lat, lon) {
             const status = document.getElementById('status');
             status.innerHTML = "Buscando comercios...";
             const radius = 800; 
-            const query = `
-                [out:json][timeout:15];
-                (
-                  node["shop"](around:${radius},${lat},${lon});
-                  node["amenity"~"restaurant|cafe|bank|pharmacy|bar|fast_food|marketplace|fuel|hospital|cinema"](around:${radius},${lat},${lon});
-                  node["tourism"~"hotel|museum"](around:${radius},${lat},${lon});
-                );
-                out body;
-            `;
+            
+            const categorias = "catering,catering.restaurant,catering.cafe,commercial.supermarket,healthcare.pharmacy,service.financial.bank,service.vehicle.fuel,accommodation.hotel";
+            const url = `https://api.geoapify.com/v2/places?categories=${categorias}&filter=circle:${lon},${lat},${radius}&bias=proximity:${lon},${lat}&limit=30&apiKey=${GEOAPIFY_API_KEY}`;
             
             try {
-                const overpassUrl = `https://overpass.private.coffee/api/interpreter?data=${encodeURIComponent(query)}`;
-                const placesResponse = await fetch(overpassUrl);
-                const placesData = await placesResponse.json();
-                mostrarResultados(placesData.elements, "Comercios");
+                const res = await fetch(url);
+                const data = await res.json();
+                mostrarResultados(data.features, "Comercios");
             } catch (error) {
                 status.innerHTML = "Error al buscar lugares.";
             }
         }
 
-        // 5. Función para mostrar resultados
-        function mostrarResultados(elements, searchType) {
+        function mostrarResultados(features, searchType) {
             const status = document.getElementById('status');
             const placesList = document.getElementById('placesList');
             placesList.innerHTML = ""; 
 
-            if (elements.length === 0) {
+            if (!features || features.length === 0) {
                 status.innerHTML = "No hay resultados.";
-                placesList.innerHTML = "<p style='color:#8b949e;'>No se encontraron resultados en un radio de 5 km.</p>";
+                placesList.innerHTML = "<p style='color:#8b949e;'>No se encontraron resultados en el radio de búsqueda.</p>";
                 return;
             }
 
-            elements.forEach(place => {
-                if (place.lat && place.lon) {
-                    let nombre = place.tags.name || `Lugar (${searchType})`;
-                    let tipo = place.tags.shop || place.tags.amenity || place.tags.tourism || 'Comercio';
-                    
-                    let icono = "📍";
-                    let tipoTexto = tipo;
-                    
-                    if (tipo.includes('restaurant') || tipo.includes('fast_food')) { icono = "🍽️"; tipoTexto = "Restaurante"; }
-                    else if (tipo.includes('cafe')) { icono = "☕"; tipoTexto = "Cafetería"; }
-                    else if (tipo.includes('bank')) { icono = "🏦"; tipoTexto = "Banco"; }
-                    else if (tipo.includes('pharmacy')) { icono = "💊"; tipoTexto = "Farmacia"; }
-                    else if (tipo.includes('supermarket') || tipo.includes('convenience')) { icono = "🛒"; tipoTexto = "Supermercado"; }
-                    else if (tipo.includes('fuel')) { icono = "⛽"; tipoTexto = "Gasolinera"; }
-                    else if (tipo.includes('hospital')) { icono = "🏥"; tipoTexto = "Hospital"; }
-                    else if (place.tags.shop) { icono = "🛍️"; tipoTexto = "Tienda"; }
+            features.forEach(place => {
+                const props = place.properties;
+                const coords = place.geometry.coordinates;
+                const lat = coords[1];
+                const lon = coords[0];
+                
+                let nombre = props.name || `Lugar (${searchType})`;
+                let tipo = props.categories ? props.categories[0] : 'Comercio';
+                let distancia = props.distance ? `${Math.round(props.distance)} m` : '';
 
-                    L.marker([place.lat, place.lon]).addTo(map)
-                        .bindPopup(`<b>${nombre}</b><br>${tipoTexto}`);
+                let icono = "📍";
+                let tipoTexto = tipo;
+                
+                if (tipo.includes('restaurant') || tipo.includes('fast_food')) { icono = "🍽️"; tipoTexto = "Restaurante"; }
+                else if (tipo.includes('cafe')) { icono = "☕"; tipoTexto = "Cafetería"; }
+                else if (tipo.includes('bank')) { icono = "🏦"; tipoTexto = "Banco"; }
+                else if (tipo.includes('pharmacy')) { icono = "💊"; tipoTexto = "Farmacia"; }
+                else if (tipo.includes('supermarket') || tipo.includes('convenience')) { icono = "🛒"; tipoTexto = "Supermercado"; }
+                else if (tipo.includes('fuel')) { icono = "⛽"; tipoTexto = "Gasolinera"; }
+                else if (tipo.includes('hospital')) { icono = "🏥"; tipoTexto = "Hospital"; }
+                else if (tipo.includes('hotel')) { icono = "🏨"; tipoTexto = "Hotel"; }
+                else if (tipo.includes('shopping_mall')) { icono = "🏬"; tipoTexto = "Plaza / Centro Comercial"; }
+                else if (tipo.includes('commercial') || tipo.includes('shop')) { icono = "🛍️"; tipoTexto = "Tienda"; }
 
-                    const card = document.createElement('div');
-                    card.className = 'place-card';
-                    card.innerHTML = `
-                        <span class="icon">${icono}</span>
-                        <h4>${nombre}</h4>
-                        <p>${tipoTexto}</p>
-                    `;
-                    card.onclick = () => {
-                        map.setView([place.lat, place.lon], 18);
-                        L.popup().setLatLng([place.lat, place.lon]).setContent(`<b>${nombre}</b>`).openOn(map);
-                    };
-                    placesList.appendChild(card);
-                }
+                L.marker([lat, lon]).addTo(map)
+                    .bindPopup(`<b>${nombre}</b><br>${tipoTexto}${distancia ? `<br>${distancia}` : ''}`);
+
+                const card = document.createElement('div');
+                card.className = 'place-card';
+                card.innerHTML = `
+                    <span class="icon">${icono}</span>
+                    <h4>${nombre}</h4>
+                    <p>${tipoTexto}</p>
+                    ${distancia ? `<p class="distance">📏 ${distancia}</p>` : ''}
+                `;
+                card.onclick = () => {
+                    map.setView([lat, lon], 18);
+                    L.popup().setLatLng([lat, lon]).setContent(`<b>${nombre}</b>`).openOn(map);
+                };
+                placesList.appendChild(card);
             });
 
-            status.innerHTML = `✅ ${elements.length} resultados encontrados.`;
+            status.innerHTML = `✅ ${features.length} resultados encontrados.`;
         }
     </script>
 </body>
