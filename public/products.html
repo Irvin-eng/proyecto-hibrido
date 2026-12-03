@@ -176,7 +176,10 @@
 
         function irAPaso2() {
             cambiarPaso(2);
-            renderPayPalButtons(); // Renderiza el botón al entrar al paso 2
+            // Pequeño retraso para asegurar que el contenedor sea visible antes de renderizar
+            setTimeout(() => {
+                renderPayPalButtons();
+            }, 100); 
         }
 
         function cambiarPaso(paso) {
